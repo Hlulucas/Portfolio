@@ -73,12 +73,7 @@
     }
 
     /* ---------- Barre d'exploration + bouton du journal ---------- */
-    var header = document.querySelector(".site-header");
     var nav = document.getElementById("site-nav");
-    var barre = document.createElement("div");
-    barre.className = "quest-bar";
-    barre.innerHTML = "<span></span>";
-    if (header) header.appendChild(barre);
 
     var bouton = document.createElement("button");
     bouton.type = "button";
@@ -88,7 +83,6 @@
 
     function majInterface() {
         var n = nbDebloques();
-        barre.firstChild.style.width = pourcentage() + "%";
         var actif = SUCCES.some(function (x) {
             return etat[x.id] && ["accueil", "parcours", "projets", "contact", "etude"].indexOf(x.id) === -1;
         });
@@ -208,7 +202,8 @@
                 "mobile    React Native (Expo), TypeScript<br>" +
                 "données   SQL, PostgreSQL, MySQL<br>" +
                 "jeux      Luau / Roblox Studio<br>" +
-                "outils    Git, Docker, Figma, Jira";
+                "outils    Git, Docker, Figma, Jira<br>" +
+                "AI        Claude Code, outils d'IA générative";
         },
         parcours: function () {
             return "2026 →       BTS SIO option SLAM, lycée Carcouët<br>" +
