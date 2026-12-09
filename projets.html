@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Projets · Lucas Hurtrel</title>
-    <meta name="description" content="Projets de Lucas Hurtrel : outils internes développés en stage chez Sofop Taliaplast, marketplace Alizon (SAE 3 et 4) et projets de BUT Informatique.">
+    <meta name="description" content="Projets de Lucas Hurtrel : outils internes développés en stage chez Sofop Taliaplast, application RepTrack (Spring Boot et React Native), marketplace Alizon (SAE 3 et 4) et projets de BUT Informatique.">
     <meta name="theme-color" content="#0d0d0f">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -41,10 +41,11 @@
             <div class="container">
                 <p class="eyebrow reveal">Projets</p>
                 <h1 class="page-title reveal" style="--delay:.05s">Ce que j'ai<br><em class="serif">construit.</em></h1>
-                <p class="lead reveal" style="--delay:.1s">Un stage en entreprise, un projet d'équipe d'envergure, deux jeux Roblox publiés en ligne, puis les projets réalisés pendant mon BUT Informatique.</p>
+                <p class="lead reveal" style="--delay:.1s">Un stage en entreprise, une API Java avec son appli mobile, un projet d'équipe d'envergure, deux jeux Roblox publiés en ligne, puis les projets réalisés pendant mon BUT Informatique.</p>
                 <div class="filters reveal" style="--delay:.15s" data-filters role="group" aria-label="Filtrer les projets">
-                    <button class="filter" type="button" data-filter="all" aria-pressed="true">Tous<span class="count">10</span></button>
+                    <button class="filter" type="button" data-filter="all" aria-pressed="true">Tous<span class="count">11</span></button>
                     <button class="filter" type="button" data-filter="entreprise" aria-pressed="false">En entreprise<span class="count">1</span></button>
+                    <button class="filter" type="button" data-filter="perso" aria-pressed="false">Projet personnel<span class="count">1</span></button>
                     <button class="filter" type="button" data-filter="groupe" aria-pressed="false">Projet de groupe<span class="count">1</span></button>
                     <button class="filter" type="button" data-filter="but" aria-pressed="false">BUT Informatique<span class="count">6</span></button>
                     <button class="filter" type="button" data-filter="roblox" aria-pressed="false">Jeux Roblox<span class="count">2</span></button>
@@ -154,10 +155,164 @@
                 </div>
             </article>
 
-            <!-- Étude de cas 2 : Alizon -->
+            <!-- Étude de cas 2 : RepTrack -->
+            <article class="case card reveal" id="reptrack" data-cat="perso" aria-labelledby="titre-reptrack">
+                <header class="case-head">
+                    <p class="case-index">02 · Projet personnel</p>
+                    <h2 class="case-title" id="titre-reptrack">RepTrack, une API Java et son appli mobile</h2>
+                    <p class="case-sub">Une API REST en Java Spring Boot et une application React Native qui l'utilise : je note mes séances de callisthénie et je suis ma progression, des tractions au front lever.</p>
+                </header>
+
+                <div class="case-layout">
+                    <dl class="case-meta">
+                        <div>
+                            <dt>Cadre</dt>
+                            <dd>Projet personnel<br>BTS SIO, 2<sup>e</sup> année</dd>
+                        </div>
+                        <div>
+                            <dt>Période</dt>
+                            <dd>Décembre 2026</dd>
+                        </div>
+                        <div>
+                            <dt>Plateformes</dt>
+                            <dd>Android et iOS (Expo Go), navigateur</dd>
+                        </div>
+                        <div>
+                            <dt>Code</dt>
+                            <dd>Public, 50 tests automatiques<br><a class="text-link" href="https://github.com/Hlulucas/reptrack" target="_blank" rel="noopener">Voir sur GitHub ↗</a></dd>
+                        </div>
+                        <div class="is-wide">
+                            <dt>Stack</dt>
+                            <dd>
+                                <ul class="chips">
+                                    <li class="chip">Java 21</li>
+                                    <li class="chip">Spring Boot</li>
+                                    <li class="chip">Spring Security (JWT)</li>
+                                    <li class="chip">PostgreSQL</li>
+                                    <li class="chip">Flyway</li>
+                                    <li class="chip">JUnit / MockMvc</li>
+                                    <li class="chip">Swagger</li>
+                                    <li class="chip">Docker</li>
+                                    <li class="chip">React Native</li>
+                                    <li class="chip">Expo</li>
+                                    <li class="chip">TypeScript</li>
+                                    <li class="chip">Claude Code</li>
+                                </ul>
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <div class="case-body">
+                        <div class="case-block">
+                            <h3><span class="num">01</span>L'application</h3>
+                            <p>On crée un compte, puis on note chaque séance : la date, des notes, et des séries (exercice, répétitions, lest en kg ou durée en secondes). Le catalogue compte 38 exercices au poids du corps en 5 familles (poussée, tirage, jambes, gainage, figures), avec les étapes des figures : front lever groupé puis complet, planche, drapeau…</p>
+                            <div class="grid-2">
+                                <div class="sub-card">
+                                    <span class="label">Suivi</span>
+                                    <h4>Voir sa progression</h4>
+                                    <ul class="check-list">
+                                        <li>Graphique par exercice : volume ou durée de chaque séance</li>
+                                        <li>Records personnels, avec un badge pour les plus récents</li>
+                                        <li>Semaines d'affilée et jours d'entraînement de la semaine</li>
+                                    </ul>
+                                </div>
+                                <div class="sub-card">
+                                    <span class="label">Pendant la séance</span>
+                                    <h4>Pensée pour le parc</h4>
+                                    <ul class="check-list">
+                                        <li>« Refaire une séance » reprend les séries de la dernière fois</li>
+                                        <li>Minuteur de repos entre les séries, avec vibration</li>
+                                        <li>Saisie rapide : « refaire la dernière série » en un appui</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="case-block">
+                            <h3><span class="num">02</span>Architecture</h3>
+                            <p>L'API suit une <strong>architecture en couches</strong> : les contrôleurs reçoivent les requêtes, les services portent les règles métier, les repositories (Spring Data JPA) parlent à PostgreSQL. Les entrées et sorties passent par des DTO (records Java), jamais par les entités. Le schéma de la base évolue par migrations Flyway, et la documentation est générée avec Swagger.</p>
+                            <div class="grid-2">
+                                <div class="sub-card">
+                                    <span class="label">Sécurité</span>
+                                    <h4>Chacun ses séances</h4>
+                                    <p>Mots de passe hachés avec BCrypt, connexion par jeton JWT signé, vérifié à chaque requête. Un utilisateur qui demande la séance d'un autre reçoit une 404 : il ne peut ni la lire, ni la modifier, ni la supprimer, et des tests le vérifient. Aucun secret dans le dépôt : tout passe par des variables d'environnement.</p>
+                                </div>
+                                <div class="sub-card">
+                                    <span class="label">Mobile</span>
+                                    <h4>Une appli Expo légère</h4>
+                                    <p>Navigation par fichiers avec expo-router, écrans réservés aux utilisateurs connectés, jeton stocké chiffré sur le téléphone (expo-secure-store). Pas de bibliothèque lourde : <code>fetch</code>, un contexte React, et un graphique dessiné avec de simples vues.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="case-block">
+                            <h3><span class="num">03</span>Défis techniques</h3>
+                            <div class="grid-2">
+                                <div class="sub-card">
+                                    <span class="label">Base de données</span>
+                                    <h4>Changer de catalogue sans tout casser</h4>
+                                    <p>Le catalogue de départ mêlait callisthénie et musculation. Plutôt que de modifier une migration déjà appliquée (Flyway le refuse), une migration V3 renomme la colonne, retire les exercices en respectant les clés étrangères et ajoute les figures.</p>
+                                </div>
+                                <div class="sub-card">
+                                    <span class="label">Performance</span>
+                                    <h4>Les records en une requête</h4>
+                                    <p>Les records de tous les exercices sont calculés à partir d'une seule requête (<code>join fetch</code>) au lieu d'une par exercice, ce qui évite le problème N+1.</p>
+                                </div>
+                                <div class="sub-card">
+                                    <span class="label">Mobile</span>
+                                    <h4>Un minuteur qui reste juste</h4>
+                                    <p>Quand l'écran s'éteint, le téléphone met l'appli en pause. Le minuteur retient donc l'heure de fin du repos, pas un compteur : le temps restant est toujours juste au retour.</p>
+                                </div>
+                                <div class="sub-card">
+                                    <span class="label">Qualité</span>
+                                    <h4>50 tests automatiques</h4>
+                                    <p>Tests unitaires (Mockito), de la couche base de données et de bout en bout (MockMvc) : inscription, jetons modifiés ou expirés, validation, statistiques et accès interdit aux séances des autres.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="case-block">
+                            <h3><span class="num">04</span>Démarche</h3>
+                            <p>C'est mon premier projet Spring Boot, conseillé pour apprendre les technologies utilisées en entreprise. J'ai avancé étape par étape avec Claude Code : à chaque étape, le code est écrit, expliqué, puis vérifié (tests, démarrage de l'API) avant d'être commité. Tout est documenté en français dans un guide du dépôt : architecture, cycle d'une requête, fonctionnement du JWT, tests, et les questions qu'on peut me poser en entretien.</p>
+                        </div>
+
+                        <div class="case-block">
+                            <h3><span class="num">05</span>Captures</h3>
+                            <ul class="gallery is-phones">
+                                <li>
+                                    <a class="shot" href="images/reptrack_accueil.jpg" data-lightbox data-caption="Accueil : régularité et records">
+                                        <span class="shot-frame"><img src="images/reptrack_accueil.jpg" alt="Accueil de RepTrack : semaines d'affilée, jours de la semaine et records récents" width="750" height="1624" loading="lazy"></span>
+                                        <span class="shot-caption">Accueil</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="shot" href="images/reptrack_seance.jpg" data-lightbox data-caption="Détail d'une séance">
+                                        <span class="shot-frame"><img src="images/reptrack_seance.jpg" alt="Détail d'une séance : tractions lestées, front lever groupé et L-sit" width="750" height="1624" loading="lazy"></span>
+                                        <span class="shot-caption">Une séance</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="shot" href="images/reptrack_exercices.jpg" data-lightbox data-caption="Choix d'un exercice par catégorie">
+                                        <span class="shot-frame"><img src="images/reptrack_exercices.jpg" alt="Choix d'un exercice, classé par catégorie : ici les figures" width="750" height="1624" loading="lazy"></span>
+                                        <span class="shot-caption">Catalogue</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="shot" href="images/reptrack_progression.jpg" data-lightbox data-caption="Progression sur le front lever groupé">
+                                        <span class="shot-frame"><img src="images/reptrack_progression.jpg" alt="Progression sur le front lever groupé : meilleure série et durée par séance" width="750" height="1624" loading="lazy"></span>
+                                        <span class="shot-caption">Progression</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Étude de cas 3 : Alizon -->
             <article class="case card reveal" id="alizon" data-cat="groupe" aria-labelledby="titre-alizon">
                 <header class="case-head">
-                    <p class="case-index">02 · Projet de groupe</p>
+                    <p class="case-index">03 · Projet de groupe</p>
                     <h2 class="case-title" id="titre-alizon">Alizon, une marketplace en ligne</h2>
                     <p class="case-sub">Une marketplace complète qui met en relation vendeurs et clients, conçue et développée à sept pendant les SAE 3 &amp; 4 du BUT.</p>
                 </header>
@@ -289,10 +444,10 @@
                 </div>
             </article>
 
-            <!-- Étude de cas 3 : Build A Sled -->
+            <!-- Étude de cas 4 : Build A Sled -->
             <article class="case card reveal" id="traineau" data-cat="roblox" aria-labelledby="titre-traineau">
                 <header class="case-head">
-                    <p class="case-index">03 · Jeu Roblox</p>
+                    <p class="case-index">04 · Jeu Roblox</p>
                     <h2 class="case-title" id="titre-traineau">Build A Sled</h2>
                     <p class="case-sub">Un jeu de Noël où l'on construit son traîneau pièce par pièce, puis on le lance sur une descente de plus de 13 km à travers 15 zones, jusqu'à la Citadelle du Père Noël.</p>
                 </header>
@@ -422,10 +577,10 @@
                 </div>
             </article>
 
-            <!-- Étude de cas 4 : Microwave Anything -->
+            <!-- Étude de cas 5 : Microwave Anything -->
             <article class="case card reveal" id="microwave" data-cat="roblox" aria-labelledby="titre-microwave">
                 <header class="case-head">
-                    <p class="case-index">04 · Jeu Roblox</p>
+                    <p class="case-index">05 · Jeu Roblox</p>
                     <h2 class="case-title" id="titre-microwave">Microwave Anything!</h2>
                     <p class="case-sub">Un jeu multijoueur où l'on met des objets absurdes au micro-ondes : le multiplicateur grimpe pendant la cuisson, mais le four peut exploser à tout moment. Il faut appuyer sur STOP avant le BOUM.</p>
                 </header>

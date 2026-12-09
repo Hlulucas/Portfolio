@@ -755,6 +755,46 @@ a.card:hover,
     padding-top: 6px;
 }
 
+/* Projet phare en pleine largeur (RepTrack) : captures de téléphone à gauche, texte à droite */
+.feature.is-wide {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+}
+
+.feature.is-wide .feature-media {
+    aspect-ratio: auto;
+    min-height: 340px;
+    border-bottom: 0;
+    border-right: 1px solid var(--line);
+}
+
+.phones {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 32px 24px 0;
+    background:
+        radial-gradient(circle at 50% 110%, var(--accent-soft), transparent 65%),
+        var(--surface-2);
+}
+
+.feature-media .phones img {
+    width: 29%;
+    height: auto;
+    aspect-ratio: 750 / 1624;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.feature-media .phones img:nth-child(2) {
+    margin-top: -14px;
+}
+
 /* Illustration abstraite du tableau de bord (stage) */
 .mock {
     display: flex;
@@ -1391,6 +1431,25 @@ a.card:hover,
     color: var(--faint);
 }
 
+/* Captures de téléphone (RepTrack) : format portrait, quatre par ligne */
+.gallery.is-phones {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.gallery.is-phones .shot-frame {
+    background: var(--surface-2);
+}
+
+.gallery.is-phones .shot img {
+    aspect-ratio: 750 / 1624;
+}
+
+.case-block code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    color: var(--text);
+}
+
 .lightbox {
     width: min(1200px, 94vw);
     max-width: none;
@@ -1788,6 +1847,21 @@ a.card:hover,
 
     .gallery {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .gallery.is-phones {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .feature.is-wide {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .feature.is-wide .feature-media {
+        min-height: 0;
+        aspect-ratio: 16 / 11;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
     }
 
     .quote figcaption {
