@@ -54,7 +54,9 @@
         toastTimer = setTimeout(function () { toast.classList.remove("is-visible"); }, 3600);
     }
 
-    function debloquer(id) {
+    /* silencieux = true : le succès se coche sans notification
+       (visites de pages, lecture) pour ne pas déranger un visiteur pressé. */
+    function debloquer(id, silencieux) {
         if (etat[id]) return;
         var s = SUCCES.find(function (x) { return x.id === id; });
         if (!s) return;
@@ -62,6 +64,7 @@
         sauver();
         majInterface();
         var fin = nbDebloques() === SUCCES.length;
+        if (silencieux && !fin) return;
         notifier(
             '<span class="quest-toast-icon" aria-hidden="true">🏆</span>' +
             "<span><strong>Succès débloqué : " + s.titre + "</strong>" +
@@ -86,7 +89,11 @@
     function majInterface() {
         var n = nbDebloques();
         barre.firstChild.style.width = pourcentage() + "%";
-        bouton.innerHTML = '<span aria-hidden="true">🏆</span> ' + n + "/" + SUCCES.length;
+        var actif = SUCCES.some(function (x) {
+            return etat[x.id] && ["accueil", "parcours", "projets", "contact", "etude"].indexOf(x.id) === -1;
+        });
+        bouton.innerHTML = '<span aria-hidden="true">🏆</span>' + (actif ? " " + n + "/" + SUCCES.length : "");
+        bouton.classList.toggle("is-active", actif);
         bouton.setAttribute("aria-label", "Journal de quête : " + n + " succès sur " + SUCCES.length);
         if (journal && journal.open) remplirJournal();
     }
@@ -110,7 +117,9 @@
                 (cache ? "Il faut fouiller un peu…" : s.desc) + "</span></li>";
         }).join("");
         var fin = n === SUCCES.length
-            ? '<p class="quest-end">Tu as tout exploré. Si mon profil t\'intéresse, <a href="contact.html">parlons-en</a>.</p>'
+            ? '<div class="quest-end"><p><strong>Exploration terminée à 100 %.</strong> Merci d\'avoir pris le temps de tout voir !</p>' +
+              "<p>Je cherche à rejoindre une équipe de développement pour continuer à progresser, en Java / Spring Boot, en web ou en mobile. Si mon profil vous intéresse, j'aimerais beaucoup en parler.</p>" +
+              '<a class="btn btn-primary btn-sm" href="contact.html">Me contacter →</a></div>'
             : "";
         journal.innerHTML =
             '<div class="quest-head"><div><p class="eyebrow">Journal de quête</p>' +
@@ -130,7 +139,7 @@
     journal.addEventListener("click", function (e) {
         if (e.target === journal || e.target.closest("[data-fermer]")) journal.close();
         if (e.target.closest("[data-console]")) { journal.close(); ouvrirConsole(); }
-        if (e.target.closest("[data-reset]")) { etat = {}; sauver(); debloquer(page === "index" ? "accueil" : page === "competences" ? "parcours" : page); remplirJournal(); }
+        if (e.target.closest("[data-reset]")) { etat = {}; sauver(); debloquer(page === "index" ? "accueil" : page === "competences" ? "parcours" : page, true); remplirJournal(); }
     });
 
     /* ---------- Console ---------- */
@@ -300,17 +309,24 @@
         terminal.setAttribute("title", "Ouvrir la console");
         terminal.addEventListener("click", ouvrirConsole);
         terminal.addEventListener("keydown", function (e) { if (e.key === "Enter") ouvrirConsole(); });
-        var astuce = document.createElement("p");
+    }
+
+    /* Invitation discrète dans le pied de page (ordinateur uniquement) */
+    var copy = document.querySelector(".footer-copy");
+    if (copy) {
+        var astuce = document.createElement("button");
+        astuce.type = "button";
         astuce.className = "console-hint";
-        astuce.innerHTML = "Astuce : appuie sur <kbd>/</kbd> pour ouvrir la console, ou clique sur 🏆 pour voir tes succès.";
-        terminal.insertAdjacentElement("afterend", astuce);
+        astuce.innerHTML = "Psst… appuie sur <kbd>/</kbd>";
+        astuce.addEventListener("click", ouvrirConsole);
+        copy.insertAdjacentElement("beforebegin", astuce);
     }
 
     /* ---------- Déclencheurs des succès ---------- */
-    if (page === "index") debloquer("accueil");
-    if (page === "competences") debloquer("parcours");
-    if (page === "projets") debloquer("projets");
-    if (page === "contact") debloquer("contact");
+    if (page === "index") debloquer("accueil", true);
+    if (page === "competences") debloquer("parcours", true);
+    if (page === "projets") debloquer("projets", true);
+    if (page === "contact") debloquer("contact", true);
 
     document.addEventListener("click", function (e) {
         var a = e.target.closest("a, button");
@@ -326,7 +342,7 @@
         var fins = document.querySelectorAll(".case .case-body > .case-block:last-child");
         var obs = new IntersectionObserver(function (entrees) {
             entrees.forEach(function (en) {
-                if (en.isIntersecting) { debloquer("etude"); obs.disconnect(); }
+                if (en.isIntersecting) { debloquer("etude", true); obs.disconnect(); }
             });
         }, { threshold: 0.5 });
         fins.forEach(function (el) { obs.observe(el); });
