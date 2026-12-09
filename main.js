@@ -191,14 +191,6 @@
         });
     });
 
-    /* ---------- Succès débloqué : téléchargement du CV ---------- */
-    document.querySelectorAll('a[href$=".pdf"][download]').forEach(function (link) {
-        if (link.getAttribute("href").indexOf("Lucas_HURTREL") === -1) return;
-        link.addEventListener("click", function () {
-            showToast("🏆 Succès débloqué : CV récupéré !");
-        });
-    });
-
     /* ---------- Année du pied de page ---------- */
     document.querySelectorAll("[data-year]").forEach(function (el) {
         el.textContent = String(new Date().getFullYear());
