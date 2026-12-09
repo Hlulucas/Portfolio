@@ -41,12 +41,13 @@
             <div class="container">
                 <p class="eyebrow reveal">Projets</p>
                 <h1 class="page-title reveal" style="--delay:.05s">Ce que j'ai<br><em class="serif">construit.</em></h1>
-                <p class="lead reveal" style="--delay:.1s">Deux études de cas, un stage en entreprise et un projet d'équipe d'envergure, puis les projets réalisés pendant mon BUT Informatique.</p>
+                <p class="lead reveal" style="--delay:.1s">Un stage en entreprise, un projet d'équipe d'envergure, deux jeux Roblox publiés en ligne, puis les projets réalisés pendant mon BUT Informatique.</p>
                 <div class="filters reveal" style="--delay:.15s" data-filters role="group" aria-label="Filtrer les projets">
-                    <button class="filter" type="button" data-filter="all" aria-pressed="true">Tous<span class="count">8</span></button>
+                    <button class="filter" type="button" data-filter="all" aria-pressed="true">Tous<span class="count">10</span></button>
                     <button class="filter" type="button" data-filter="entreprise" aria-pressed="false">En entreprise<span class="count">1</span></button>
                     <button class="filter" type="button" data-filter="groupe" aria-pressed="false">Projet de groupe<span class="count">1</span></button>
                     <button class="filter" type="button" data-filter="but" aria-pressed="false">BUT Informatique<span class="count">6</span></button>
+                    <button class="filter" type="button" data-filter="roblox" aria-pressed="false">Jeux Roblox<span class="count">2</span></button>
                 </div>
             </div>
         </section>
@@ -280,6 +281,270 @@
                                     <a class="shot" href="images/alizon_vendeur_commandes.jpg" data-lightbox data-caption="Vendeur : commandes">
                                         <span class="shot-frame"><img src="images/alizon_vendeur_commandes.jpg" alt="Espace vendeur : commandes en cours et bordereaux" width="1400" height="661" loading="lazy"></span>
                                         <span class="shot-caption">Vendeur · commandes</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Étude de cas 3 : Construire un traîneau -->
+            <article class="case card reveal" id="traineau" data-cat="roblox" aria-labelledby="titre-traineau">
+                <header class="case-head">
+                    <p class="case-index">03 · Jeu Roblox</p>
+                    <h2 class="case-title" id="titre-traineau">Construire un traîneau</h2>
+                    <p class="case-sub">Un jeu de Noël où l'on construit son traîneau pièce par pièce, puis on le lance sur une descente de plus de 13 km à travers 15 zones, jusqu'à la Citadelle du Père Noël.</p>
+                </header>
+
+                <div class="case-layout">
+                    <dl class="case-meta">
+                        <div>
+                            <dt>Genre</dt>
+                            <dd>Construction et course de descente</dd>
+                        </div>
+                        <div>
+                            <dt>Période</dt>
+                            <dd>15 – 28 novembre 2026<br>à partir d'un jeu de base existant</dd>
+                        </div>
+                        <div>
+                            <dt>Plateformes</dt>
+                            <dd>PC, téléphone, tablette, manette · FR / EN</dd>
+                        </div>
+                        <div>
+                            <dt>Statut</dt>
+                            <dd>Publié par un groupe Roblox<br><a class="text-link" href="https://www.roblox.com/games/134286077013031" target="_blank" rel="noopener">Jouer sur Roblox ↗</a></dd>
+                        </div>
+                        <div class="is-wide">
+                            <dt>Outils</dt>
+                            <dd>
+                                <ul class="chips">
+                                    <li class="chip">Luau</li>
+                                    <li class="chip">Roblox Studio</li>
+                                    <li class="chip">DataStores</li>
+                                    <li class="chip">Blender</li>
+                                    <li class="chip">Python</li>
+                                    <li class="chip">Claude Code</li>
+                                </ul>
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <div class="case-body">
+                        <div class="case-block">
+                            <h3><span class="num">01</span>Le jeu</h3>
+                            <p>La boucle est simple : construire, lancer, descendre, gagner de l'or, améliorer. L'atelier propose 10 types de pièces (blocs, patins, ailes, fusées, rennes…) posées sur une grille. Pendant la descente, on pilote (frein, boost, saut), on ramasse des objets et on affronte des obstacles propres à chaque zone. L'or sert à améliorer le traîneau et à faire des Rebirths pour aller toujours plus loin.</p>
+                            <p>Autour de ça : tutoriel guidé, quêtes, calendrier de l'Avent, 4 classements mondiaux, 6 parcelles par serveur avec visite des bases des autres joueurs, cadeaux entre joueurs et une boutique (game passes, packs d'or).</p>
+                        </div>
+
+                        <div class="case-block">
+                            <h3><span class="num">02</span>Architecture</h3>
+                            <p>Tout est en Luau, avec une règle stricte : <strong>le client affiche, le serveur décide et sauvegarde.</strong> Plus de 40 LocalScripts gèrent l'atelier, la course, la caméra et l'interface ; côté serveur, un script principal pilote 16 services (sauvegarde, assemblage du traîneau, Rebirths, achats, classements…). Une vingtaine de RemoteEvents les relient, et le serveur revérifie chaque demande : prix, limites d'achat, conditions.</p>
+                            <div class="grid-2">
+                                <div class="sub-card">
+                                    <span class="label">Sauvegarde</span>
+                                    <h4>Des données fiables</h4>
+                                    <p>Un profil par joueur dans un DataStore, avec verrou de session (un seul serveur écrit à la fois), reçus d'achat conservés pour ne jamais créditer deux fois, et un mode « sans sauvegarde » pour tester dans Studio sans toucher aux vraies données.</p>
+                                </div>
+                                <div class="sub-card">
+                                    <span class="label">Configuration</span>
+                                    <h4>L'équilibrage à part</h4>
+                                    <p>Prix, pièces, économie et traductions vivent dans des modules de configuration partagés : on règle le jeu sans toucher à la logique.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="case-block">
+                            <h3><span class="num">03</span>Défis techniques</h3>
+                            <div class="grid-2">
+                                <div class="sub-card">
+                                    <span class="label">Mobile</span>
+                                    <h4>Une interface pensée pour le téléphone</h4>
+                                    <p>L'interface, dessinée en 1920×1080, devenait minuscule sur téléphone. Un module de mise en page place chaque écran selon la taille de l'appareil, avec des boutons tactiles d'au moins 44 px, vérifiés de 667×375 à 1920×1080.</p>
+                                </div>
+                                <div class="sub-card">
+                                    <span class="label">Physique</span>
+                                    <h4>13 km de descente</h4>
+                                    <p>En dessous d'environ 12 % de pente, les traîneaux ralentissaient. Une pente calculée pour chaque zone et un générateur d'obstacles qui garantit au moins 46 studs de passage ont rendu le parcours jouable de bout en bout.</p>
+                                </div>
+                                <div class="sub-card">
+                                    <span class="label">Performance</span>
+                                    <h4>Une map plus légère</h4>
+                                    <p>Environ 58 000 pièces dans la map, trop pour un téléphone. Les modèles ont été refaits dans Blender (67 pièces au lieu de 305 pour un traîneau) et les obstacles animés côté client.</p>
+                                </div>
+                                <div class="sub-card">
+                                    <span class="label">Rétention</span>
+                                    <h4>Garder les nouveaux joueurs</h4>
+                                    <p>61 % des nouveaux joueurs (sur 116) partaient entre la 1<sup>re</sup> et la 3<sup>e</sup> descente. Après analyse : or doublé sur les 5 premières descentes, bouton REJOUER et tutoriel qui guide vers les premiers achats.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="case-block">
+                            <h3><span class="num">04</span>Mon rôle</h3>
+                            <p>J'ai porté la vision et le cahier des charges (le monde en 15 zones, la refonte mobile), le game design et l'économie, la direction artistique, les tests sur PC et téléphone avec la lecture des statistiques Roblox, et le lancement (groupe, événement de l'Avent, vidéo TikTok). Le code Luau, la génération de la map et les modèles 3D ont été produits avec Claude Code relié à Roblox Studio, à partir de mes demandes, puis validés en jeu par moi.</p>
+                        </div>
+
+                        <div class="case-block">
+                            <h3><span class="num">05</span>Captures</h3>
+                            <ul class="gallery">
+                                <li>
+                                    <a class="shot" href="images/traineau_atelier.jpg" data-lightbox data-caption="Atelier et parcelles">
+                                        <span class="shot-frame"><img src="images/traineau_atelier.jpg" alt="L'atelier où l'on construit son traîneau, au milieu des parcelles du serveur" width="1400" height="454" loading="lazy" style="object-position:center"></span>
+                                        <span class="shot-caption">Atelier et parcelles</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="shot" href="images/traineau_classements.jpg" data-lightbox data-caption="Classements mondiaux">
+                                        <span class="shot-frame"><img src="images/traineau_classements.jpg" alt="Les 4 classements mondiaux du jeu" width="1400" height="454" loading="lazy" style="object-position:center"></span>
+                                        <span class="shot-caption">Classements mondiaux</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="shot" href="images/traineau_rebirth.jpg" data-lightbox data-caption="Fenêtre Rebirth">
+                                        <span class="shot-frame"><img src="images/traineau_rebirth.jpg" alt="La fenêtre Rebirth avec conditions et paliers" width="1400" height="454" loading="lazy" style="object-position:center"></span>
+                                        <span class="shot-caption">Fenêtre Rebirth</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="shot" href="images/traineau_architecture.png" data-lightbox data-caption="Architecture du code">
+                                        <span class="shot-frame"><img src="images/traineau_architecture.png" alt="Schéma : client, remotes, serveur et DataStores" width="1344" height="868" loading="lazy"></span>
+                                        <span class="shot-caption">Architecture du code</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Étude de cas 4 : Microwave Anything -->
+            <article class="case card reveal" id="microwave" data-cat="roblox" aria-labelledby="titre-microwave">
+                <header class="case-head">
+                    <p class="case-index">04 · Jeu Roblox</p>
+                    <h2 class="case-title" id="titre-microwave">Microwave Anything!</h2>
+                    <p class="case-sub">Un jeu multijoueur où l'on met des objets absurdes au micro-ondes : le multiplicateur grimpe pendant la cuisson, mais le four peut exploser à tout moment. Il faut appuyer sur STOP avant le BOUM.</p>
+                </header>
+
+                <div class="case-layout">
+                    <dl class="case-meta">
+                        <div>
+                            <dt>Genre</dt>
+                            <dd>Crash game et collection, 8 joueurs par serveur</dd>
+                        </div>
+                        <div>
+                            <dt>Période</dt>
+                            <dd>Depuis le 30 novembre 2026</dd>
+                        </div>
+                        <div>
+                            <dt>Équipe</dt>
+                            <dd>Avec mon coéquipier MAZE</dd>
+                        </div>
+                        <div>
+                            <dt>Statut</dt>
+                            <dd>En développement, pas encore public</dd>
+                        </div>
+                        <div class="is-wide">
+                            <dt>Outils</dt>
+                            <dd>
+                                <ul class="chips">
+                                    <li class="chip">Luau</li>
+                                    <li class="chip">Roblox Studio</li>
+                                    <li class="chip">DataStores</li>
+                                    <li class="chip">Blender</li>
+                                    <li class="chip">Python</li>
+                                    <li class="chip">Claude Code</li>
+                                </ul>
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <div class="case-body">
+                        <div class="case-block">
+                            <h3><span class="num">01</span>Le jeu</h3>
+                            <p>Trois gestes : tirer un objet à la machine, le cuire sans le faire exploser, l'exposer pour gagner de l'argent. En cuisant, un objet peut muter (Crispy, Radioactive, Black Hole…) et prendre de la valeur. Les objets cuits sont exposés dans une tour à 6 étages et rapportent de l'argent chaque seconde, même hors ligne.</p>
+                            <p>La machine propose 30 objets en 5 raretés, avec des révélations spectaculaires (dragon pour un Legendary, tête géante du joueur visible par tout le serveur pour un Mythic). Toutes les 10 minutes, une manche du Méga Micro-ondes fait cuire tout le serveur dans le même four.</p>
+                        </div>
+
+                        <div class="case-block">
+                            <h3><span class="num">02</span>Architecture</h3>
+                            <p>63 scripts Luau, environ 13 900 lignes. <strong>Le serveur décide de tout ce qui touche à l'argent et aux objets</strong> ; le client n'envoie que des intentions par 15 RemoteEvents. Un script principal démarre 18 services (cuisson, tour, machine à objets, Méga Micro-ondes, quêtes, achats…), et seul le service de données écrit les profils des joueurs.</p>
+                            <div class="grid-2">
+                                <div class="sub-card">
+                                    <span class="label">Anti-triche</span>
+                                    <h4>L'explosion reste secrète</h4>
+                                    <p>Le moment de l'explosion est tiré côté serveur et n'est jamais envoyé au client : impossible de tricher en lisant le code du jeu.</p>
+                                </div>
+                                <div class="sub-card">
+                                    <span class="label">Sauvegarde</span>
+                                    <h4>Aucune progression perdue</h4>
+                                    <p>Verrou de session vérifié dans UpdateAsync, réessais avec délai croissant, sauvegarde à la fermeture du serveur ; si le chargement échoue, le joueur est expulsé plutôt que de jouer sur une sauvegarde vide.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="case-block">
+                            <h3><span class="num">03</span>Défis techniques</h3>
+                            <div class="grid-2">
+                                <div class="sub-card">
+                                    <span class="label">Assets</span>
+                                    <h4>Des effets invisibles</h4>
+                                    <p>Les textures appartenaient à un autre compte, qu'un jeu de groupe n'a pas le droit de charger. De nouvelles textures ont été créées et envoyées au nom du groupe via l'API Open Cloud.</p>
+                                </div>
+                                <div class="sub-card">
+                                    <span class="label">Économie</span>
+                                    <h4>Les gains hors ligne</h4>
+                                    <p>Rien n'enregistrait l'heure de départ du joueur. Elle est maintenant sauvegardée et les gains sont calculés au retour, plafonnés à 8 h ; les centimes sont reportés d'une seconde à l'autre pour ne pas être perdus.</p>
+                                </div>
+                                <div class="sub-card">
+                                    <span class="label">Réplication</span>
+                                    <h4>Des modèles reçus « vides »</h4>
+                                    <p>Avec le streaming, un modèle envoyé juste après sa création n'était pas encore arrivé chez le joueur. Le serveur attend un peu et le client attend que le modèle existe.</p>
+                                </div>
+                                <div class="sub-card">
+                                    <span class="label">Import 3D</span>
+                                    <h4>Des modèles décalés</h4>
+                                    <p>L'importeur Roblox décalait tous les objets d'un fichier. Un script d'installation recalcule les positions à partir de deux pièces repères.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="case-block">
+                            <h3><span class="num">04</span>Mon rôle</h3>
+                            <p>J'ai porté l'idée et la direction du jeu avec mon coéquipier MAZE, les choix de game design (la tour en vitrine, la manche du Méga, la tête géante pour un Mythic), la direction artistique en style « stud », les tests en jeu et le choix des outils. Le code, les modèles 3D et les effets ont été produits avec Claude relié à Roblox Studio, puis testés et corrigés en jeu.</p>
+                        </div>
+
+                        <div class="case-block">
+                            <h3><span class="num">05</span>Captures</h3>
+                            <ul class="gallery">
+                                <li>
+                                    <a class="shot" href="images/microwave_ile.jpg" data-lightbox data-caption="L'île du serveur">
+                                        <span class="shot-frame"><img src="images/microwave_ile.jpg" alt="L'île du serveur avec les 8 bases autour de la place centrale" width="1400" height="788" loading="lazy"></span>
+                                        <span class="shot-caption">L'île du serveur</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="shot" href="images/microwave_cuisson.jpg" data-lightbox data-caption="Une cuisson en cours">
+                                        <span class="shot-frame"><img src="images/microwave_cuisson.jpg" alt="Une cuisson en cours, avec le multiplicateur et le bouton STOP" width="1400" height="788" loading="lazy"></span>
+                                        <span class="shot-caption">Une cuisson en cours</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="shot" href="images/microwave_legendary.jpg" data-lightbox data-caption="Tirage Legendary">
+                                        <span class="shot-frame"><img src="images/microwave_legendary.jpg" alt="Un tirage Legendary : un dragon s'enroule autour de la machine" width="1400" height="788" loading="lazy"></span>
+                                        <span class="shot-caption">Tirage Legendary</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="shot" href="images/microwave_mythic.jpg" data-lightbox data-caption="Tirage Mythic">
+                                        <span class="shot-frame"><img src="images/microwave_mythic.jpg" alt="Un tirage Mythic : la tête géante du joueur au-dessus de la fontaine" width="1400" height="788" loading="lazy"></span>
+                                        <span class="shot-caption">Tirage Mythic</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="shot" href="images/microwave_architecture.png" data-lightbox data-caption="Architecture du code">
+                                        <span class="shot-frame"><img src="images/microwave_architecture.png" alt="Schéma : client, Remotes, 18 services serveur et stockage" width="1344" height="1364" loading="lazy"></span>
+                                        <span class="shot-caption">Architecture du code</span>
                                     </a>
                                 </li>
                             </ul>
