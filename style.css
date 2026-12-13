@@ -552,6 +552,21 @@ a:hover > .link-arrow .arrow {
     margin-bottom: 36px;
 }
 
+/* Phrase sur la façon de travailler (Figma, équipe), juste sous l'introduction */
+.hero .lead:has(+ .hero-note) {
+    margin-bottom: 16px;
+}
+
+.hero-note {
+    max-width: 58ch;
+    margin: 0 0 36px;
+    padding-left: 14px;
+    border-left: 2px solid var(--accent-line);
+    font-size: 0.98rem;
+    line-height: 1.6;
+    color: var(--muted);
+}
+
 .hero-actions {
     display: flex;
     flex-wrap: wrap;
