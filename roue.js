@@ -4,12 +4,14 @@
    - Le résultat est tiré AVANT l'animation, avec crypto.getRandomValues
      (le générateur aléatoire sûr du navigateur), sans biais.
    - L'animation ne fait que montrer ce résultat : elle ne peut pas le changer.
+   - On mise le montant de son choix (ou un raccourci : 10, 50, 100, 250),
+     sans jamais dépasser son solde.
    - Le solde, les statistiques et les projets débloqués restent dans le navigateur
      (localStorage) : ils sont partagés entre la page « Roue » et l'arène 3D.
    Utilisation : import { creerRoue } from "./roue.js"; creerRoue(element, { compacte: true }); */
 
 export const DEPART = 1000;               // solde de départ, en jetons
-export const MISES = [10, 50, 100, 250];  // mises possibles (pas de « tout miser »)
+export const MISES = [10, 50, 100, 250];  // raccourcis de mise (on peut aussi taper son montant)
 const RAPPEL_PAUSE = 25;                  // un rappel de pause tous les 25 tours
 
 // Les sortes de cases : gain (multiplicateur de la mise), texte sur la roue, couleurs
@@ -80,6 +82,7 @@ function sauver(etat) {
 }
 
 const nombre = new Intl.NumberFormat("fr-FR");
+let numero = 0; // pour donner des id uniques au champ de mise et à son aide
 const pourcent = new Intl.NumberFormat("fr-FR", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export const formaterPourcent = (x) => pourcent.format(x);
 
@@ -126,6 +129,8 @@ export function creerRoue(racine, options = {}) {
     let angle = 0;       // rotation actuelle de la roue, en degrés
     let fleche = 0;      // petit battement de la flèche quand une case passe dessous
     let casePrecedente = -1;
+    let erreurMise = ""; // message quand le montant tapé n'est pas valable (vide si tout va bien)
+    const id = "roue-" + (++numero);
 
     racine.innerHTML =
         '<div class="roue-jeu' + (compacte ? " is-compacte" : "") + '">' +
@@ -134,7 +139,13 @@ export function creerRoue(racine, options = {}) {
         '<p class="roue-solde"><span class="roue-etiquette">Solde</span><strong data-solde></strong><span class="roue-unite">jetons fictifs</span></p>' +
         '<fieldset class="roue-mises"><legend class="roue-etiquette">Mise</legend><div class="roue-mises-liste">' +
         MISES.map((m) => '<button type="button" class="roue-mise" data-mise="' + m + '" aria-pressed="false">' + m + "</button>").join("") +
-        "</div></fieldset>" +
+        "</div>" +
+        // Le montant libre : on tape la mise de son choix, jamais plus que son solde
+        '<div class="roue-mise-libre"><label for="' + id + '-montant">Montant libre</label>' +
+        '<input id="' + id + '-montant" type="number" inputmode="numeric" min="1" step="1" data-saisie aria-describedby="' + id + '-aide">' +
+        '<span class="roue-unite">jetons</span></div>' +
+        '<p class="roue-aide" id="' + id + '-aide" data-aide-mise aria-live="polite"></p>' +
+        "</fieldset>" +
         '<button type="button" class="btn btn-primary roue-lancer" data-lancer></button>' +
         '<p class="roue-resultat" data-resultat aria-live="polite">Choisis ta mise, puis lance la roue.</p>' +
         '<div class="roue-projet" data-projet hidden></div>' +
@@ -157,25 +168,34 @@ export function creerRoue(racine, options = {}) {
         solde: $("[data-solde]"), lancer: $("[data-lancer]"), resultat: $("[data-resultat]"),
         projet: $("[data-projet]"), pause: $("[data-pause]"), historique: $("[data-historique]"),
         tours: $("[data-tours]"), mises: $("[data-mises]"), gains: $("[data-gains]"), retour: $("[data-retour]"),
-        projets: $("[data-projets]"), reset: $("[data-reset]"), boutonsMise: [...racine.querySelectorAll("[data-mise]")]
+        projets: $("[data-projets]"), reset: $("[data-reset]"), boutonsMise: [...racine.querySelectorAll("[data-mise]")],
+        saisie: $("[data-saisie]"), aide: $("[data-aide-mise]")
     };
 
     function afficher() {
         ui.solde.textContent = nombre.format(etat.solde);
-        const miseMin = Math.min(...MISES);
-        // Si le solde ne suffit plus pour la mise choisie, on prend la plus grosse mise possible
-        if (etat.mise > etat.solde) etat.mise = [...MISES].reverse().find((m) => m <= etat.solde) || miseMin;
+        const ruine = etat.solde < 1;
+        // Si le solde a baissé sous la mise choisie, la mise descend au niveau du solde
+        if (!ruine && etat.mise > etat.solde) etat.mise = Math.floor(etat.solde);
         ui.boutonsMise.forEach((b) => {
             const m = Number(b.dataset.mise);
-            b.setAttribute("aria-pressed", String(m === etat.mise));
+            b.setAttribute("aria-pressed", String(!erreurMise && m === etat.mise));
             b.disabled = enCours || m > etat.solde;
         });
-        const ruine = etat.solde < miseMin;
+        // Le champ affiche la mise choisie, sauf pendant qu'on tape dedans (le curseur ne doit pas sauter)
+        if (!erreurMise && document.activeElement !== ui.saisie) ui.saisie.value = etat.mise;
+        ui.saisie.max = Math.max(1, Math.floor(etat.solde));
+        ui.saisie.readOnly = enCours; // readOnly plutôt que disabled : le focus clavier reste dans le champ
+        ui.saisie.disabled = ruine;
+        ui.saisie.setAttribute("aria-invalid", String(Boolean(erreurMise)));
+        ui.aide.textContent = erreurMise || "Tape le montant de ton choix, jamais plus que ton solde.";
+        ui.aide.classList.toggle("is-erreur", Boolean(erreurMise));
         // Pendant un tour, le bouton est seulement marqué « inactif » (aria-disabled) : un vrai disabled
         // ferait perdre le focus clavier, qui retomberait en haut de la page
         ui.lancer.disabled = ruine;
-        ui.lancer.setAttribute("aria-disabled", String(enCours || ruine));
-        ui.lancer.textContent = ruine ? "Plus assez de jetons" : enCours ? "La roue tourne…" : "Tourner la roue · " + etat.mise + " jetons";
+        ui.lancer.setAttribute("aria-disabled", String(enCours || ruine || Boolean(erreurMise)));
+        ui.lancer.textContent = ruine ? "Plus assez de jetons" : enCours ? "La roue tourne…"
+            : erreurMise ? "Choisis une mise valable" : "Tourner la roue · " + nombre.format(etat.mise) + " jetons";
         ui.reset.classList.toggle("is-important", ruine);
         ui.historique.innerHTML = etat.historique.map((cle) => {
             const s = SORTES[cle];
@@ -215,16 +235,16 @@ export function creerRoue(racine, options = {}) {
 
     function messageResultat(cle, mise, rendu) {
         const s = SORTES[cle];
-        if (cle === "x0") return "Perdu : la roue s'arrête sur ×0, ta mise de " + mise + " jetons est perdue.";
-        if (cle === "x05") return "×½ : on te rend " + nombre.format(rendu) + " jetons sur " + mise + ".";
-        if (cle === "x1") return "×1 : ta mise de " + mise + " jetons t'est rendue.";
+        if (cle === "x0") return "Perdu : la roue s'arrête sur ×0, ta mise de " + nombre.format(mise) + " jetons est perdue.";
+        if (cle === "x05") return "×½ : on te rend " + nombre.format(rendu) + " jetons sur " + nombre.format(mise) + ".";
+        if (cle === "x1") return "×1 : ta mise de " + nombre.format(mise) + " jetons t'est rendue.";
         if (cle === "bonus") return "Bonus ! Ta mise est doublée (" + nombre.format(rendu) + " jetons) et un projet est débloqué.";
         if (cle === "x10") return "Jackpot ×10 : tu remportes " + nombre.format(rendu) + " jetons !";
         return s.texte + " : tu remportes " + nombre.format(rendu) + " jetons.";
     }
 
     function lancer() {
-        if (enCours || etat.solde < etat.mise) return;
+        if (enCours || erreurMise || etat.mise < 1 || etat.solde < etat.mise) return;
         const mise = etat.mise;
         // 1. On retire la mise et on tire le résultat, AVANT toute animation
         etat.solde -= mise;
@@ -266,7 +286,8 @@ export function creerRoue(racine, options = {}) {
 
     // 3. On applique le résultat tiré au début
     function finir(cle, mise) {
-        const rendu = mise * SORTES[cle].gain;
+        // Les jetons sont entiers : la moitié d'une mise impaire est arrondie au jeton inférieur
+        const rendu = Math.floor(mise * SORTES[cle].gain);
         etat.solde += rendu;
         etat.gains += rendu;
         etat.historique = [cle, ...etat.historique].slice(0, compacte ? 8 : 12);
@@ -287,14 +308,41 @@ export function creerRoue(racine, options = {}) {
     ui.boutonsMise.forEach((b) => b.addEventListener("click", () => {
         if (enCours) return;
         etat.mise = Number(b.dataset.mise);
+        erreurMise = "";
+        ui.saisie.value = etat.mise;
         sauver(etat);
         afficher();
     }));
+    // Le montant tapé devient la mise s'il est valable : un nombre entier, au moins 1, au plus le solde
+    ui.saisie.addEventListener("input", () => {
+        if (enCours) return;
+        const texte = ui.saisie.value.trim();
+        const montant = Number(texte);
+        if (texte === "" || !Number.isInteger(montant) || montant < 1) {
+            erreurMise = "Entre un nombre entier de jetons, au moins 1.";
+        } else if (montant > etat.solde) {
+            erreurMise = "Tu n'as que " + nombre.format(etat.solde) + " jetons : ta mise ne peut pas dépasser ton solde.";
+        } else {
+            erreurMise = "";
+            etat.mise = montant;
+            sauver(etat);
+        }
+        afficher();
+    });
+    // Entrée dans le champ lance la roue
+    ui.saisie.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            lancer();
+        }
+    });
     ui.lancer.addEventListener("click", lancer);
     ui.reset.addEventListener("click", () => {
         if (enCours) return;
-        // On garde les projets débloqués : seuls les jetons et les statistiques repartent de zéro
-        etat = { ...etatNeuf(), projets: etat.projets, mise: etat.mise };
+        // On garde les projets débloqués ; les jetons, la mise (50) et les statistiques repartent de zéro
+        etat = { ...etatNeuf(), projets: etat.projets };
+        erreurMise = "";
+        ui.saisie.value = etat.mise;
         sauver(etat);
         ui.projet.hidden = true;
         ui.pause.hidden = true;

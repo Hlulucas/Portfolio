@@ -155,6 +155,59 @@
     cursor: not-allowed;
 }
 
+/* Le montant libre : on tape la mise de son choix, jamais plus que son solde */
+.roue-mise-libre {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.roue-mise-libre label {
+    font-size: 0.9rem;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.roue-mise-libre input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: rgba(11, 17, 25, 0.6);
+    color: var(--text);
+    font: 600 1rem var(--font-sans);
+    font-variant-numeric: tabular-nums;
+}
+
+.roue-mise-libre input:focus {
+    border-color: var(--accent);
+}
+
+.roue-mise-libre input[aria-invalid="true"] {
+    border-color: #e07a7a;
+}
+
+.roue-mise-libre input:disabled {
+    opacity: 0.4;
+}
+
+.roue-mise-libre .roue-unite {
+    color: var(--faint);
+}
+
+.roue-aide {
+    margin: 6px 0 0;
+    font-size: 0.82rem;
+    color: var(--faint);
+}
+
+.roue-aide.is-erreur {
+    color: #f2a0a0;
+}
+
 .roue-lancer {
     width: 100%;
     min-height: 52px;
