@@ -1,0 +1,476 @@
+/* Lucas Hurtrel — Portfolio : la roue de casino (démo).
+   Utilisé par roue.html et par la fenêtre de la roue dans l'arène 3D.
+   Reprend les couleurs du thème « Arène » (arene.css). */
+
+/* ---------- Le jeu : la roue à gauche, les commandes à droite ---------- */
+.roue-jeu {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(24px, 4vw, 56px);
+    align-items: center;
+}
+
+.roue-cadre {
+    position: relative;
+    width: min(100%, 470px);
+    margin-inline: auto;
+    aspect-ratio: 240 / 242;
+}
+
+/* Halo doré derrière la roue */
+.roue-cadre::before {
+    content: "";
+    position: absolute;
+    inset: 4%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(214, 173, 96, 0.28), rgba(79, 209, 197, 0.08) 70%, transparent);
+    filter: blur(18px);
+    transition: opacity 0.4s;
+    opacity: 0.6;
+}
+
+.is-en-cours .roue-cadre::before,
+.is-gagne .roue-cadre::before {
+    opacity: 1;
+}
+
+.roue-svg {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.55));
+}
+
+.roue-textes text {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+}
+
+.roue-moyeu-texte {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 700;
+    fill: #1b1306;
+    text-anchor: middle;
+    dominant-baseline: central;
+}
+
+/* Les ampoules du bord : elles clignotent doucement, puis s'emballent pendant le tour */
+.roue-ampoule {
+    fill: #f3dfa6;
+    animation: roue-ampoule 1.6s ease-in-out infinite;
+}
+
+.roue-ampoule:nth-child(even) {
+    animation-delay: -0.8s;
+}
+
+.is-en-cours .roue-ampoule {
+    animation-duration: 0.35s;
+}
+
+@keyframes roue-ampoule {
+    50% {
+        fill: #5d4a25;
+    }
+}
+
+/* ---------- Le panneau de commandes ---------- */
+.roue-commandes {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: clamp(20px, 3vw, 30px);
+}
+
+.roue-etiquette {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--faint);
+}
+
+.roue-solde {
+    margin: 0;
+}
+
+.roue-solde strong {
+    display: block;
+    font-family: var(--font-display);
+    font-size: clamp(2.2rem, 5vw, 3.1rem);
+    line-height: 1.05;
+    color: var(--or-clair);
+    font-variant-numeric: tabular-nums;
+}
+
+.roue-unite {
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+.roue-mises {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.roue-mises-liste {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.roue-mise {
+    min-height: 44px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: rgba(11, 17, 25, 0.6);
+    color: var(--text);
+    font: 600 1rem var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+}
+
+.roue-mise:hover:not(:disabled) {
+    border-color: var(--accent);
+}
+
+.roue-mise[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--or-clair);
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.roue-mise:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.roue-lancer {
+    width: 100%;
+    min-height: 52px;
+    padding-inline: 14px;
+    justify-content: center;
+    font-size: 1rem;
+    line-height: 1.3;
+    /* Sur un écran étroit, le texte passe à la ligne au lieu de déborder du bouton */
+    white-space: normal;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.roue-lancer:disabled,
+.roue-lancer[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.roue-resultat {
+    min-height: 3.2em;
+    margin: 0;
+    color: var(--text);
+    line-height: 1.5;
+}
+
+.is-gagne .roue-resultat {
+    color: var(--or-clair);
+}
+
+.roue-pause {
+    margin: 0;
+    padding: 10px 12px;
+    border-left: 2px solid var(--arcane-line);
+    background: var(--arcane-soft);
+    font-size: 0.92rem;
+    color: var(--text);
+}
+
+/* La carte du projet débloqué par la case bonus */
+.roue-projet {
+    padding: 14px 16px;
+    border: 1px solid var(--arcane-line);
+    border-radius: var(--radius);
+    background: var(--arcane-soft);
+    animation: roue-projet 0.5s var(--ease) both;
+}
+
+.roue-projet .roue-etiquette {
+    color: var(--arcane);
+}
+
+.roue-projet strong {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    color: var(--text);
+}
+
+.roue-projet p {
+    margin: 4px 0 8px;
+    font-size: 0.92rem;
+    color: var(--muted);
+}
+
+@keyframes roue-projet {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+/* Les derniers résultats, du plus récent au plus ancien */
+.roue-historique ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.roue-historique li {
+    min-width: 36px;
+    padding: 4px 8px;
+    border-radius: var(--radius);
+    background: var(--fond);
+    color: var(--encre);
+    font: 700 0.85rem var(--font-display);
+    text-align: center;
+}
+
+.roue-historique li:first-child {
+    box-shadow: 0 0 0 1px var(--accent);
+}
+
+.roue-historique .roue-vide {
+    padding: 0;
+    background: none;
+    color: var(--faint);
+    font: 400 0.9rem var(--font-sans);
+    box-shadow: none;
+}
+
+.roue-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 18px;
+    margin: 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}
+
+.roue-stats dt {
+    font-size: 0.8rem;
+    color: var(--faint);
+}
+
+.roue-stats dd {
+    margin: 2px 0 0;
+    font-weight: 600;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.roue-pied {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+.roue-pied strong {
+    color: var(--arcane);
+}
+
+.roue-reset {
+    padding: 6px 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.roue-reset:hover,
+.roue-reset.is-important {
+    color: var(--or-clair);
+}
+
+.roue-reset.is-important {
+    font-weight: 600;
+}
+
+.roue-mise:focus-visible,
+.roue-reset:focus-visible {
+    outline: 2px solid var(--arcane);
+    outline-offset: 2px;
+}
+
+/* ---------- Version compacte (fenêtre de l'arène) ---------- */
+.roue-jeu.is-compacte {
+    gap: clamp(16px, 3vw, 32px);
+}
+
+.is-compacte .roue-cadre {
+    width: min(100%, 360px);
+}
+
+.is-compacte .roue-commandes {
+    gap: 14px;
+}
+
+/* ---------- Page « Roue » : le tableau des chances et les explications ---------- */
+.roue-section-jeu {
+    padding-top: 8px;
+}
+
+.roue-chances {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.roue-chances th,
+.roue-chances td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+}
+
+.roue-chances thead th {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--faint);
+}
+
+.roue-chances td:nth-child(n + 2),
+.roue-chances th:nth-child(n + 2) {
+    text-align: right;
+}
+
+.roue-chances tfoot td {
+    border-bottom: 0;
+    font-weight: 600;
+    color: var(--or-clair);
+}
+
+.roue-pastille {
+    display: inline-block;
+    min-width: 40px;
+    margin-right: 10px;
+    padding: 3px 8px;
+    border-radius: var(--radius);
+    background: var(--fond);
+    color: var(--encre);
+    font: 700 0.85rem var(--font-display);
+    text-align: center;
+}
+
+.roue-tableau {
+    overflow-x: auto;
+    padding: clamp(16px, 3vw, 26px);
+}
+
+/* Sur téléphone, le tableau se resserre pour que les quatre colonnes tiennent sans défiler */
+@media (max-width: 560px) {
+    .roue-tableau {
+        padding: 8px 10px;
+    }
+
+    .roue-chances th,
+    .roue-chances td {
+        padding: 10px 5px;
+        font-size: 0.88rem;
+    }
+
+    .roue-pastille {
+        display: block;
+        width: fit-content;
+        margin: 0 0 6px;
+    }
+}
+
+.roue-note {
+    margin: 14px 0 0;
+    font-size: 0.92rem;
+    color: var(--muted);
+}
+
+/* Bandeau « jeu responsable » */
+.roue-responsable {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 16px;
+    align-items: start;
+    padding: clamp(18px, 3vw, 26px);
+    border: 1px solid var(--arcane-line);
+    border-radius: var(--radius);
+    background: var(--arcane-soft);
+}
+
+.roue-responsable svg {
+    width: 28px;
+    height: 28px;
+    color: var(--arcane);
+}
+
+.roue-responsable h2 {
+    margin: 0 0 6px;
+    font-size: 1.1rem;
+}
+
+.roue-responsable p {
+    margin: 0 0 6px;
+    color: var(--muted);
+}
+
+.roue-responsable p:last-child {
+    margin-bottom: 0;
+}
+
+.roue-responsable strong {
+    color: var(--text);
+}
+
+/* ---------- Petits écrans ---------- */
+@media (max-width: 860px) {
+    .roue-jeu,
+    .roue-jeu.is-compacte {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .roue-cadre {
+        width: min(100%, 380px);
+    }
+
+    .is-compacte .roue-cadre {
+        width: min(78%, 300px);
+    }
+}
+
+@media (max-width: 420px) {
+    .roue-responsable {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .roue-ampoule,
+    .roue-projet {
+        animation: none;
+    }
+}

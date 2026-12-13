@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>La roue aux jetons · Lucas Hurtrel</title>
+    <meta name="description" content="Une roue de casino codée en JavaScript par Lucas Hurtrel : jetons fictifs, tirage aléatoire sûr, chances et taux de retour affichés.">
+    <meta name="theme-color" content="#0b1119">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="fonts/cinzel-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="quete.css">
+    <link rel="stylesheet" href="arene.css">
+    <link rel="stylesheet" href="roue.css">
+    <script>document.documentElement.classList.add("js");</script>
+    <script src="main.js" defer></script>
+    <script src="quete.js" defer></script>
+    <script type="module" src="roue-page.js"></script>
+</head>
+<body>
+    <a class="skip-link" href="#contenu">Aller au contenu</a>
+
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" href="index.html" aria-label="Lucas Hurtrel, accueil">
+                <span class="brand-mark" aria-hidden="true">LH</span>
+                <span>Lucas Hurtrel</span>
+            </a>
+            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Ouvrir le menu">
+                <span></span><span></span>
+            </button>
+            <nav id="site-nav" class="nav" aria-label="Navigation principale">
+                <a href="index.html">Accueil</a>
+                <a href="competences.html">Parcours</a>
+                <a href="projets.html">Projets</a>
+                <a href="contact.html">Contact</a>
+                <a class="nav-3d" href="carte.html"><svg class="cristal-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 12.5 6 8 15 3.5 6z M3.5 6h9 M8 1v14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Arène 3D</a>
+                <a class="btn btn-primary btn-sm" href="Lucas_HURTREL.pdf" download>CV <span aria-hidden="true">↓</span></a>
+            </nav>
+        </div>
+    </header>
+
+    <main id="contenu">
+
+        <section class="page-hero">
+            <div class="container">
+                <p class="eyebrow reveal">Démo jouable</p>
+                <h1 class="page-title reveal" style="--delay:.05s">La roue<br><em class="serif">aux jetons.</em></h1>
+                <p class="lead reveal" style="--delay:.1s">Une roue de casino codée en JavaScript, sans bibliothèque : un solde de jetons, des mises, un tirage au hasard sûr et des chances affichées en toute transparence. Les jetons sont fictifs : aucun argent réel, rien à acheter ni à gagner.</p>
+            </div>
+        </section>
+
+        <section class="section-tight roue-section-jeu" aria-label="La roue">
+            <div class="container">
+                <div class="reveal" data-roue>
+                    <noscript><p>La roue a besoin de JavaScript pour fonctionner.</p></noscript>
+                </div>
+            </div>
+        </section>
+
+        <section class="section-tight" aria-labelledby="titre-chances">
+            <div class="container">
+                <div class="section-head reveal">
+                    <div>
+                        <p class="eyebrow">Les chances</p>
+                        <h2 class="section-title" id="titre-chances">Ce que vous voyez, ce sont les vraies chances.</h2>
+                        <p class="lead">Les 24 cases ont toutes la même taille. Ce tableau est calculé à partir de la roue elle-même : il ne peut pas dire autre chose que ce qu'elle fait.</p>
+                    </div>
+                </div>
+                <div class="card roue-tableau reveal">
+                    <table class="roue-chances">
+                        <caption class="sr-only">Chances et gains de chaque case de la roue</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Case</th>
+                                <th scope="col">Nombre de cases</th>
+                                <th scope="col">Chance</th>
+                                <th scope="col">Ce qui est rendu</th>
+                            </tr>
+                        </thead>
+                        <tbody data-chances></tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="3">Taux de retour théorique</td>
+                                <td data-retour-theorique></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    <p class="roue-note" data-retour-phrase></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section-tight" aria-labelledby="titre-code">
+            <div class="container">
+                <div class="section-head reveal">
+                    <div>
+                        <p class="eyebrow">Sous le capot</p>
+                        <h2 class="section-title" id="titre-code">Comment c'est codé.</h2>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="tile card reveal">
+                        <h3>Un tirage vraiment au hasard</h3>
+                        <p>Le résultat vient de <code>crypto.getRandomValues</code>, le générateur sûr du navigateur, et non de <code>Math.random</code>. Les valeurs qui donneraient un léger avantage aux premières cases (le biais du modulo) sont rejetées.</p>
+                    </div>
+                    <div class="tile card reveal" style="--delay:.05s">
+                        <h3>Décidé avant l'animation</h3>
+                        <p>La mise est retirée et la case tirée avant que la roue ne bouge : l'animation se contente de s'arrêter dessus. Sur un vrai site, ce tirage serait fait par le serveur, pour que personne ne puisse le modifier depuis son navigateur.</p>
+                    </div>
+                    <div class="tile card reveal">
+                        <h3>Des statistiques en direct</h3>
+                        <p>Le panneau compare le taux de retour observé, tour après tour, au taux théorique. Plus on joue, plus les deux se rapprochent. Le solde et l'historique sont gardés dans le navigateur.</p>
+                    </div>
+                    <div class="tile card reveal" style="--delay:.05s">
+                        <h3>Le même code dans l'arène</h3>
+                        <p>La roue est un module JavaScript réutilisable : on la retrouve dans une fosse de l'arène 3D, avec le même solde de jetons.</p>
+                        <a class="link-arrow" href="carte.html">Entrer dans l'arène 3D <span class="arrow" aria-hidden="true">→</span></a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section-tight" aria-labelledby="titre-responsable">
+            <div class="container">
+                <div class="roue-responsable reveal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.4 3.4 8.3 8 9 4.6-.7 8-4.6 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
+                    <div>
+                        <h2 id="titre-responsable">Pensée pour un jeu responsable</h2>
+                        <p>Pas de bouton « tout miser », des mises plafonnées à 250 jetons et un rappel de pause tous les 25 tours.</p>
+                        <p>Sur un vrai site de jeux d'argent en France, ce message est obligatoire : <strong>jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).</strong></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div class="footer-brand">
+                <span class="brand-mark" aria-hidden="true">LH</span>
+                <div>
+                    <strong>Lucas Hurtrel</strong>
+                    <span>Développement · IA · Cybersécurité</span>
+                </div>
+            </div>
+            <ul class="footer-links">
+                <li><a href="competences.html">Parcours</a></li>
+                <li><a href="projets.html">Projets</a></li>
+                <li><a href="contact.html">Contact</a></li>
+                <li><a href="https://www.linkedin.com/in/lucas-hurtrel-1b554b358/" target="_blank" rel="noopener">LinkedIn</a></li>
+                <li><a href="Lucas_HURTREL.pdf" download>CV</a></li>
+            </ul>
+            <p class="footer-copy">© <span data-year>2026</span> Lucas Hurtrel</p>
+        </div>
+    </footer>
+</body>
+</html>
