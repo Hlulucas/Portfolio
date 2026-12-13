@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>L'île 3D · Lucas Hurtrel</title>
+    <meta name="description" content="Le portfolio de Lucas Hurtrel en version jeu : une petite île en 3D où chaque objet ouvre un projet (RepTrack, stage chez Sofop Taliaplast, Alizon, jeux Roblox, projets de BUT).">
+    <meta name="theme-color" content="#0d0d0f">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/pixelify-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="modulepreload" href="vendor/three.min.js">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="quete.css">
+    <link rel="stylesheet" href="arcade.css">
+    <link rel="stylesheet" href="ile.css">
+    <script>document.documentElement.classList.add("js");</script>
+    <script src="quete.js" defer></script>
+    <script type="module" src="ile.js"></script>
+</head>
+<body class="page-ile">
+    <a class="skip-link" href="#lieux">Aller à la liste des lieux</a>
+
+    <!-- La scène 3D est dessinée ici. Elle est décorative pour les lecteurs d'écran :
+         tout son contenu existe aussi en HTML (liste des lieux et fiche du projet). -->
+    <canvas id="scene" aria-hidden="true"></canvas>
+
+    <header class="ile-top">
+        <a class="brand" href="index.html" aria-label="Lucas Hurtrel, version lisible du portfolio">
+            <span class="brand-mark" aria-hidden="true">LH</span>
+            <span>Lucas Hurtrel</span>
+        </a>
+        <nav id="site-nav" class="ile-actions" aria-label="Navigation">
+            <a class="btn btn-ghost btn-sm" href="index.html">Version lisible</a>
+            <a class="btn btn-primary btn-sm" href="Lucas_HURTREL.pdf" download>CV <span aria-hidden="true">↓</span></a>
+        </nav>
+    </header>
+
+    <main id="contenu">
+        <h1 class="sr-only">L'île de Lucas Hurtrel : le portfolio en 3D</h1>
+
+        <details class="ile-lieux" id="lieux" open>
+            <summary>
+                <span>Lieux de l'île</span>
+                <span class="ile-compteur" data-compteur>0 sur 8 trouvés</span>
+            </summary>
+            <ul class="ile-liste" data-liste></ul>
+        </details>
+
+        <aside class="ile-panneau" data-panneau aria-labelledby="panneau-titre" hidden>
+            <button type="button" class="icon-btn ile-fermer" data-fermer aria-label="Fermer la fiche">&times;</button>
+            <p class="ile-lieu" data-lieu-nom></p>
+            <h2 class="ile-titre" id="panneau-titre" tabindex="-1" data-titre></h2>
+            <p class="ile-sous" data-sous></p>
+            <p class="ile-texte" data-texte></p>
+            <ul class="chips" data-chips aria-label="Technologies"></ul>
+            <div class="ile-liens" data-liens></div>
+            <div class="ile-suite">
+                <button type="button" class="ile-pas" data-precedent>Lieu précédent</button>
+                <button type="button" class="ile-pas" data-suivant>Lieu suivant</button>
+            </div>
+        </aside>
+
+        <p class="ile-aide" data-aide>Glisse pour tourner autour de l'île. Clique sur un objet pour ouvrir son projet, ou sur l'herbe pour te promener.</p>
+
+        <div class="ile-etiquette" data-etiquette aria-hidden="true"></div>
+
+        <div class="ile-chargement" data-chargement role="status">
+            <span class="ile-chargement-cube" aria-hidden="true"></span>
+            <span>Chargement de l'île…</span>
+        </div>
+
+        <div class="ile-erreur" data-erreur hidden>
+            <p><strong>La 3D ne peut pas s'afficher sur cet appareil.</strong> Tout le portfolio reste disponible dans la version lisible, et la liste des lieux fonctionne toujours.</p>
+            <a class="btn btn-primary btn-sm" href="index.html">Ouvrir la version lisible</a>
+        </div>
+    </main>
+
+    <noscript>
+        <div class="ile-erreur">
+            <p><strong>L'île a besoin de JavaScript.</strong> Tout le portfolio est disponible dans la version lisible.</p>
+            <a class="btn btn-primary btn-sm" href="index.html">Ouvrir la version lisible</a>
+        </div>
+    </noscript>
+</body>
+</html>
