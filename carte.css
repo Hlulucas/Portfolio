@@ -824,3 +824,66 @@
         opacity: 1;
     }
 }
+
+/* ---------- La fenêtre de la roue aux jetons ---------- */
+.carte-roue {
+    width: min(920px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    background: linear-gradient(180deg, rgba(24, 36, 50, 0.97), rgba(11, 17, 25, 0.98));
+    color: var(--text);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+
+.carte-roue::backdrop {
+    background: rgba(5, 9, 14, 0.62);
+    backdrop-filter: blur(3px);
+}
+
+.carte-roue[open] {
+    animation: carte-roue-ouvrir 0.35s var(--ease) both;
+}
+
+@keyframes carte-roue-ouvrir {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+    }
+}
+
+.carte-roue-boite {
+    position: relative;
+    padding: clamp(18px, 3vw, 28px);
+    background: var(--coins);
+}
+
+.carte-roue-tete {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 14px;
+}
+
+.carte-roue-tete h2 {
+    margin: 0;
+    font-size: clamp(1.2rem, 2.4vw, 1.5rem);
+}
+
+.carte-roue-pied {
+    margin: 16px 0 0;
+    font-size: 0.88rem;
+    color: var(--muted);
+}
+
+.carte-roue-pied a {
+    color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .carte-roue[open] {
+        animation: none;
+    }
+}

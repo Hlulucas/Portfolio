@@ -47,9 +47,9 @@
                 <h1 class="page-title reveal" style="--delay:.05s">Ce que j'ai<br><em class="serif">construit.</em></h1>
                 <p class="lead reveal" style="--delay:.1s">Un stage en entreprise, une API Java avec son appli mobile, un projet d'équipe d'envergure, deux jeux Roblox publiés en ligne, puis les projets réalisés pendant mon BUT Informatique.</p>
                 <div class="filters reveal" style="--delay:.15s" data-filters role="group" aria-label="Filtrer les projets">
-                    <button class="filter" type="button" data-filter="all" aria-pressed="true">Tous<span class="count">11</span></button>
+                    <button class="filter" type="button" data-filter="all" aria-pressed="true">Tous<span class="count">12</span></button>
                     <button class="filter" type="button" data-filter="entreprise" aria-pressed="false">En entreprise<span class="count">1</span></button>
-                    <button class="filter" type="button" data-filter="perso" aria-pressed="false">Projet personnel<span class="count">1</span></button>
+                    <button class="filter" type="button" data-filter="perso" aria-pressed="false">Projet personnel<span class="count">2</span></button>
                     <button class="filter" type="button" data-filter="groupe" aria-pressed="false">Projet de groupe<span class="count">1</span></button>
                     <button class="filter" type="button" data-filter="but" aria-pressed="false">BUT Informatique<span class="count">6</span></button>
                     <button class="filter" type="button" data-filter="roblox" aria-pressed="false">Jeux Roblox<span class="count">2</span></button>
@@ -711,6 +711,84 @@
                                     </a>
                                 </li>
                             </ul>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Étude de cas 6 : la roue aux jetons -->
+            <article class="case card reveal" id="roue" data-cat="perso" aria-labelledby="titre-roue">
+                <header class="case-head">
+                    <p class="case-index">06 · Démo jouable</p>
+                    <h2 class="case-title" id="titre-roue">La roue aux jetons</h2>
+                    <p class="case-sub">Une roue de casino jouable dans le navigateur, avec un solde de jetons fictifs, des mises et les vraies chances affichées. On la trouve sur sa propre page et dans l'arène 3D.</p>
+                </header>
+
+                <div class="case-layout">
+                    <dl class="case-meta">
+                        <div>
+                            <dt>Genre</dt>
+                            <dd>Roue de la fortune, démo de jeu de hasard</dd>
+                        </div>
+                        <div>
+                            <dt>Période</dt>
+                            <dd>Décembre 2026</dd>
+                        </div>
+                        <div>
+                            <dt>Équipe</dt>
+                            <dd>Projet personnel</dd>
+                        </div>
+                        <div>
+                            <dt>Statut</dt>
+                            <dd>Jouable sur ce site, jetons fictifs</dd>
+                        </div>
+                        <div class="is-wide">
+                            <dt>Outils</dt>
+                            <dd>
+                                <ul class="chips">
+                                    <li class="chip">JavaScript</li>
+                                    <li class="chip">SVG</li>
+                                    <li class="chip">Web Crypto API</li>
+                                    <li class="chip">Three.js</li>
+                                    <li class="chip">Claude Code</li>
+                                </ul>
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <div class="case-body">
+                        <div class="case-block">
+                            <h3><span class="num">01</span>Le jeu</h3>
+                            <p>On part avec 1 000 jetons, on choisit une mise (10, 50, 100 ou 250) et on lance la roue. Ses 24 cases vont de « perdu » au jackpot ×10, et la case bonus double la mise en faisant découvrir un de mes projets. Le solde, l'historique et les statistiques sont gardés dans le navigateur et partagés entre la page de la roue et l'arène 3D.</p>
+                        </div>
+
+                        <div class="case-block">
+                            <h3><span class="num">02</span>Un tirage honnête</h3>
+                            <div class="grid-2">
+                                <div class="sub-card">
+                                    <span class="label">Hasard</span>
+                                    <h4>Tiré avant l'animation</h4>
+                                    <p>Le résultat vient de <code>crypto.getRandomValues</code>, sans biais de modulo, et il est connu avant que la roue tourne : l'animation ne fait que s'arrêter sur la bonne case. Sur un vrai site, ce tirage se ferait côté serveur.</p>
+                                </div>
+                                <div class="sub-card">
+                                    <span class="label">Transparence</span>
+                                    <h4>Les chances calculées par le code</h4>
+                                    <p>Le tableau des chances et le taux de retour (95,8 %) sont calculés à partir de la roue elle-même : ils ne peuvent pas dire autre chose que ce qu'elle fait. Les statistiques montrent le retour observé, tour après tour.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="case-block">
+                            <h3><span class="num">03</span>Jeu responsable</h3>
+                            <p>Pas de bouton « tout miser », une mise plafonnée, un rappel de pause tous les 25 tours et le message de prévention obligatoire en France. Les jetons sont fictifs : rien à acheter, rien à gagner.</p>
+                        </div>
+
+                        <div class="case-block">
+                            <h3><span class="num">04</span>Essayer</h3>
+                            <div class="hero-actions">
+                                <a class="btn btn-primary" href="roue.html">Jouer à la roue</a>
+                                <a class="btn btn-ghost" href="carte.html">La trouver dans l'arène 3D</a>
+                            </div>
                         </div>
                     </div>
                 </div>

@@ -9,10 +9,13 @@
    - Clic sur un bâtiment : le personnage y va par les chemins et la fiche du projet s'ouvre.
    - Clic sur le sol ou la mini-carte : le personnage s'y déplace.
    - Touches A Z E R (ou les boutons du bas) : quatre sorts.
+   - La fosse aux jetons : la roue de casino de roue.js s'ouvre dans une fenêtre par-dessus l'arène.
    Couleurs : turquoise = on peut cliquer, or = lieu déjà trouvé. */
 import * as THREE from "./vendor/three.min.js";
 // Post-traitement de Three.js : le halo lumineux autour des cristaux, orbes et sorts
 import { EffectComposer, RenderPass, UnrealBloomPass, OutputPass } from "./vendor/three-effets.min.js";
+// La roue de casino (démo), partagée avec la page roue.html
+import { CASES, SORTES, creerRoue } from "./roue.js";
 
 /* ==========================================================================
    1. Contenu : les lieux de l'arène (un lieu = un projet ou une page)
@@ -77,6 +80,18 @@ const LIEUX = [
         texte: "Six projets, un par compétence : un Snake en C dans le terminal puis sa version autonome, des scripts Bash avec Docker, une base de données, un site sur les JO et un team building.",
         chips: ["C", "Bash", "SQL", "HTML / CSS"],
         liens: [{ texte: "Voir les six projets", href: "projets.html#titre-but" }]
+    },
+    {
+        id: "roue",
+        nom: "La fosse aux jetons",
+        titre: "La roue aux jetons",
+        sous: "Démo de jeu, jetons fictifs, 2026",
+        texte: "Une roue de casino codée en JavaScript : un solde de 1 000 jetons fictifs, des mises, un tirage au hasard sûr et des chances affichées. La case bonus fait découvrir un de mes projets.",
+        chips: ["JavaScript", "SVG", "Probabilités"],
+        liens: [
+            { texte: "Tourner la roue", action: "roue" },
+            { texte: "Voir les chances et le code", href: "roue.html" }
+        ]
     },
     {
         id: "parcours",
@@ -153,9 +168,9 @@ function echapper(texte) {
     return texte.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 }
 
-// Le niveau s'écrit en chiffres romains, comme gravé dans la pierre (I à IX)
+// Le niveau s'écrit en chiffres romains, comme gravé dans la pierre (I à X)
 function romain(n) {
-    return ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"][n - 1] || String(n);
+    return ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"][n - 1] || String(n);
 }
 
 function remplirListe() {
@@ -184,8 +199,10 @@ function remplirPanneau(lieu) {
     const chips = p.querySelector("[data-chips]");
     chips.innerHTML = lieu.chips.map((c) => '<li class="chip">' + echapper(c) + "</li>").join("");
     chips.hidden = lieu.chips.length === 0;
-    p.querySelector("[data-liens]").innerHTML = lieu.liens.map((l, i) =>
-        '<a class="btn btn-sm ' + (i === 0 ? "btn-primary" : "btn-ghost") + '" href="' + l.href + '"' +
+    p.querySelector("[data-liens]").innerHTML = lieu.liens.map((l, i) => l.action
+        // Un bouton qui agit dans l'arène (ouvrir la roue) plutôt qu'un lien vers une autre page
+        ? '<button type="button" class="btn btn-sm ' + (i === 0 ? "btn-primary" : "btn-ghost") + '" data-action="' + l.action + '">' + echapper(l.texte) + "</button>"
+        : '<a class="btn btn-sm ' + (i === 0 ? "btn-primary" : "btn-ghost") + '" href="' + l.href + '"' +
         (l.externe ? ' target="_blank" rel="noopener"' : "") + ">" + echapper(l.texte) +
         (l.externe ? ' <span aria-hidden="true">↗</span>' : "") + "</a>"
     ).join("");
@@ -276,6 +293,25 @@ ui.panneau.addEventListener("click", (e) => {
     if (e.target.closest("[data-fermer]")) fermerLieu();
     if (e.target.closest("[data-precedent]")) ouvrirLieu(lieuVoisin(-1));
     if (e.target.closest("[data-suivant]")) ouvrirLieu(lieuVoisin(1));
+    if (e.target.closest('[data-action="roue"]')) ouvrirRoue();
+});
+
+/* La roue aux jetons (roue.js) : elle s'ouvre dans une fenêtre par-dessus l'arène,
+   avec le même solde de jetons que sur la page roue.html */
+const dialogueRoue = document.querySelector("[data-roue-dialogue]");
+let roue = null;
+function ouvrirRoue() {
+    if (!roue) roue = creerRoue(dialogueRoue.querySelector("[data-roue-racine]"), { compacte: true });
+    else roue.relire(); // le solde a pu changer sur la page roue.html
+    dialogueRoue.showModal();
+}
+dialogueRoue.addEventListener("click", (e) => {
+    // Le bouton « fermer », ou un clic sur le fond sombre autour de la fenêtre
+    if (e.target.closest("[data-roue-fermer]") || e.target === dialogueRoue) dialogueRoue.close();
+});
+// Quand la roue tourne dans la fenêtre, la grande roue de la fosse s'emballe aussi
+dialogueRoue.addEventListener("roue:tour", (e) => {
+    if (scene3d) scene3d.tournerRoue(e.detail.duree);
 });
 
 document.addEventListener("keydown", (e) => {
@@ -608,6 +644,8 @@ function creerScene() {
         traineau: { x: 3.6, z: 1.8, approche: "givre", rayon: 1.25, haut: 2.1, face: 0 },
         microwave: { x: -3.6, z: -1.8, approche: "magma", rayon: 1.25, haut: 2.1, face: 0 },
         but: { x: 1.2, z: 3.7, approche: "camp", rayon: 1.15, haut: 1.7, face: 0 },
+        // En face de la fosse de magma, de l'autre côté de la rivière (le côté haut de l'arène)
+        roue: { x: -1.8, z: -3.6, approche: "magma", rayon: 1.25, haut: 2.6, face: 0 },
         parcours: { x: -5.4, z: 5.4, approche: "base", rayon: 1.6, haut: 3.2 },
         contact: { x: 5.4, z: -5.4, approche: "ennemi", rayon: 1.6, haut: 3.2 }
     };
@@ -1012,6 +1050,7 @@ function creerScene() {
         g.add(maille(new THREE.CylinderGeometry(0.92, 0.92, 0.06, 16), fond, 0, 0.03, 0));
     }
 
+    let roue3d = null; // la grande roue de la fosse aux jetons (voir MODELES.roue)
     const MODELES = {
         // RepTrack, le stage et Alizon : nos trois tourelles, une par voie
         reptrack(g) { tourelle(g, BLEU, "RepTrack"); },
@@ -1134,6 +1173,78 @@ function creerScene() {
             decor((dt) => {
                 attente += dt;
                 if (attente > 0.32) { attente = 0; etape++; placer(); }
+            });
+        },
+
+        // La roue aux jetons : une grande roue dorée dressée dans une fosse pleine de jetons
+        roue(g) {
+            fosse(g, mat("#1b2433"));
+            // Des jetons éparpillés au fond de la fosse
+            const jeton = new THREE.CylinderGeometry(0.09, 0.09, 0.03, 12);
+            const jetonTurquoise = lumineux("#4fd1c5", "#2aa79c", 0.6);
+            [[-0.55, 0.35], [-0.35, 0.62], [0.5, 0.45], [0.66, 0.12], [-0.66, -0.12], [0.28, 0.7], [-0.08, 0.74], [0.18, 0.5], [-0.25, 0.4]].forEach(([x, z], i) => {
+                const j = maille(jeton, i % 3 === 0 ? jetonTurquoise : dore(), x, 0.08 + (i % 2) * 0.03, z);
+                j.rotation.set((i % 3) * 0.3, i, (i % 2) * 0.25);
+                g.add(j);
+            });
+            // Le pied : deux montants de pierre coiffés d'or, reliés au sol
+            [-0.76, 0.76].forEach((x) => {
+                g.add(boite(0.14, 1.32, 0.22, PIERRE_SOMBRE, x, 0.66, -0.12));
+                g.add(maille(new THREE.ConeGeometry(0.11, 0.22, 4), dore(), x, 1.43, -0.12));
+            });
+            g.add(boite(1.66, 0.1, 0.26, PIERRE_SOMBRE, 0, 0.1, -0.12));
+            // Le disque : les mêmes 24 cases que dans roue.js, dessinées dans une texture
+            const face = texture(512, 512, (ctx) => {
+                const a = Math.PI * 2 / CASES.length;
+                ctx.translate(256, 256);
+                CASES.forEach((cle, i) => {
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.arc(0, 0, 256, i * a - Math.PI / 2, (i + 1) * a - Math.PI / 2);
+                    ctx.closePath();
+                    ctx.fillStyle = SORTES[cle].couleur;
+                    ctx.fill();
+                    ctx.strokeStyle = "#d6ad60";
+                    ctx.lineWidth = 4;
+                    ctx.stroke();
+                });
+            });
+            face.colorSpace = THREE.SRGBColorSpace;
+            const disque = new THREE.Group();
+            disque.position.set(0, 1.26, -0.12);
+            const plateau = new THREE.Mesh(new THREE.CircleGeometry(0.62, 48), new THREE.MeshStandardMaterial({ map: face, emissive: "#ffffff", emissiveMap: face, emissiveIntensity: 0.5, roughness: 0.5 }));
+            plateau.position.z = 0.05;
+            disque.add(plateau);
+            const dos = maille(new THREE.CylinderGeometry(0.64, 0.64, 0.08, 32), mat("#141c28"));
+            dos.rotation.x = Math.PI / 2;
+            disque.add(dos);
+            disque.add(maille(new THREE.TorusGeometry(0.645, 0.045, 6, 48), dore(), 0, 0, 0.03));
+            const moyeu = maille(new THREE.CylinderGeometry(0.1, 0.1, 0.14, 12), dore(), 0, 0, 0.07);
+            moyeu.rotation.x = Math.PI / 2;
+            disque.add(moyeu);
+            // Les ampoules du bord, qui clignotent une sur deux
+            const ampouleA = lumineux("#fff3c4", "#ffd27a", 2.4), ampouleB = lumineux("#fff3c4", "#ffd27a", 0.4);
+            for (let i = 0; i < 12; i++) {
+                const a = i / 12 * Math.PI * 2;
+                disque.add(maille(new THREE.IcosahedronGeometry(0.035, 0), i % 2 ? ampouleB : ampouleA, Math.sin(a) * 0.645, Math.cos(a) * 0.645, 0.08));
+            }
+            g.add(disque);
+            // La flèche, en haut, qui désigne la case gagnante
+            const fleche = maille(new THREE.ConeGeometry(0.08, 0.2, 4), dore(), 0, 2.0, -0.04);
+            fleche.rotation.z = Math.PI;
+            g.add(fleche);
+            const lueur = new THREE.PointLight("#ffd58a", 2.5, 3.5, 1.8);
+            lueur.position.set(0, 1.3, 0.7);
+            g.add(lueur);
+
+            roue3d = { boost: 0, duree: 1 };
+            decor((dt, t) => {
+                // Elle tourne doucement ; un tour lancé dans la fenêtre la fait s'emballer, puis freiner
+                if (roue3d.boost > 0) roue3d.boost = Math.max(0, roue3d.boost - dt / roue3d.duree);
+                disque.rotation.z -= (0.4 + 14 * Math.pow(roue3d.boost, 3)) * dt;
+                const allume = Math.sin(t * (roue3d.boost > 0 ? 20 : 4)) > 0;
+                ampouleA.emissiveIntensity = allume ? 2.4 : 0.4;
+                ampouleB.emissiveIntensity = allume ? 0.4 : 2.4;
             });
         },
 
@@ -1798,7 +1909,7 @@ function creerScene() {
     });
 
     /* ---------- Fête et découvertes ---------- */
-    // Les 8 lieux trouvés : une gerbe de paillettes dorées
+    // Tous les lieux trouvés : une gerbe de paillettes dorées
     function lancerPaillettes() {
         gerbe(perso.position.x, 1.2, perso.position.z, "#d6ad60", { n: 90, vitesse: 2.6, montee: 6, gravite: 9.8, duree: 2.2, taille: 0.17 });
     }
@@ -2011,6 +2122,12 @@ function creerScene() {
         recentrer() {
             cam.focus = null;
             calculerDecalage();
+        },
+        // Un tour de roue lancé dans la fenêtre (durée en millisecondes)
+        tournerRoue(duree) {
+            if (!roue3d) return;
+            roue3d.boost = 1;
+            roue3d.duree = duree / 1000;
         },
         lancerPaillettes,
         lancerSort

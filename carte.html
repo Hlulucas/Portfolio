@@ -4,17 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>L'arène 3D · Lucas Hurtrel</title>
-    <meta name="description" content="Le portfolio de Lucas Hurtrel en version jeu : une petite arène en 3D où chaque bâtiment ouvre un projet (RepTrack, stage chez Sofop Taliaplast, Alizon, jeux Roblox, projets de BUT).">
+    <meta name="description" content="Le portfolio de Lucas Hurtrel en version jeu : une petite arène en 3D où chaque bâtiment ouvre un projet (RepTrack, stage chez Sofop Taliaplast, Alizon, jeux Roblox, projets de BUT) et une roue de casino jouable.">
     <meta name="theme-color" content="#0b1119">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/cinzel-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="modulepreload" href="vendor/three.min.js">
     <link rel="modulepreload" href="vendor/three-effets.min.js">
+    <link rel="modulepreload" href="roue.js">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="quete.css">
     <link rel="stylesheet" href="carte.css">
     <link rel="stylesheet" href="arene.css">
+    <link rel="stylesheet" href="roue.css">
     <script>document.documentElement.classList.add("js");</script>
     <script src="quete.js" defer></script>
     <script type="module" src="carte.js"></script>
@@ -43,7 +45,7 @@
         <details class="carte-lieux" id="lieux" open>
             <summary>
                 <span>Lieux de l'arène</span>
-                <span class="carte-compteur" data-compteur>0 sur 8 trouvés</span>
+                <span class="carte-compteur" data-compteur>0 sur 9 trouvés</span>
             </summary>
             <ul class="carte-liste" data-liste></ul>
         </details>
@@ -96,10 +98,10 @@
                 </li>
             </ul>
             <div class="carte-xp">
-                <div class="carte-xp-jauge" data-xp role="progressbar" aria-label="Lieux découverts" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0">
+                <div class="carte-xp-jauge" data-xp role="progressbar" aria-label="Lieux découverts" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0">
                     <span data-xp-barre></span>
                 </div>
-                <p data-xp-texte>0 / 8 lieux</p>
+                <p data-xp-texte>0 / 9 lieux</p>
             </div>
         </div>
 
@@ -110,6 +112,18 @@
         </div>
 
         <p class="carte-annonce" data-flottant aria-hidden="true"></p>
+
+        <!-- La roue aux jetons (roue.js), ouverte depuis la fosse aux jetons -->
+        <dialog class="carte-roue" data-roue-dialogue aria-labelledby="roue-titre">
+            <div class="carte-roue-boite">
+                <div class="carte-roue-tete">
+                    <h2 id="roue-titre">La roue aux jetons</h2>
+                    <button type="button" class="icon-btn" data-roue-fermer aria-label="Fermer la roue">&times;</button>
+                </div>
+                <div data-roue-racine></div>
+                <p class="carte-roue-pied">Jetons fictifs : aucun argent réel. <a href="roue.html">Voir les chances et comment c'est codé</a></p>
+            </div>
+        </dialog>
 
         <p class="carte-aide" data-aide>Clique sur le sol pour te déplacer et sur un bâtiment pour ouvrir son projet. Tes sorts : <span data-touches>A Z E R</span>.</p>
 
