@@ -1,0 +1,572 @@
+/* ==========================================================================
+   DA « Arène » : inspirée de l'ambiance des MOBA comme League of Legends
+   (bleu nuit, cadres d'or, magie bleutée), sans reprendre leurs logos,
+   personnages, polices ni interfaces : tout est dessiné ici.
+   Chargée après style.css et quete.css. Pour changer de DA : remplacer le
+   lien vers arene.css dans les pages.
+
+   Repères :
+   - or      = la marque de Lucas (titres, cadres, boutons principaux) ;
+   - turquoise = la magie et tout ce qui mène au mode jeu (l'île 3D).
+   ========================================================================== */
+
+@font-face {
+    font-family: "Cinzel";
+    src: url("fonts/cinzel-latin-wght-normal.woff2") format("woff2");
+    font-weight: 400 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    --bg: #0b1119;
+    --bg-soft: #0e1620;
+    --surface: #131d29;
+    --surface-2: #182432;
+    --line: rgba(214, 173, 96, 0.14);
+    --line-strong: rgba(214, 173, 96, 0.3);
+
+    --text: #ece3cf;
+    --muted: #a9a18f;
+    --faint: #7b7364;
+
+    --accent: #d6ad60;
+    --accent-hover: #e8c47c;
+    --accent-ink: #1b1306;
+    --accent-soft: rgba(214, 173, 96, 0.1);
+    --accent-line: rgba(214, 173, 96, 0.45);
+    --or-clair: #f3dfa6;
+    --or-sombre: #8a6a32;
+    --or-metal: linear-gradient(180deg, #f2d798 0%, #d6ad60 48%, #a47b39 100%);
+
+    --arcane: #4fd1c5;
+    --arcane-soft: rgba(79, 209, 197, 0.1);
+    --arcane-line: rgba(79, 209, 197, 0.45);
+    /* Noms utilisés par ile.css */
+    --neon: var(--arcane);
+    --neon-soft: var(--arcane-soft);
+    --neon-line: var(--arcane-line);
+
+    --font-display: "Cinzel", Georgia, "Times New Roman", serif;
+    --font-hud: var(--font-display);
+
+    --radius: 3px;
+    --radius-lg: 4px;
+
+    /* Les quatre équerres dorées d'un cadre, en arrière-plans superposés */
+    --equerre: 18px;
+    --trait: 2px;
+    --coins:
+        linear-gradient(var(--accent), var(--accent)) top left / var(--equerre) var(--trait) no-repeat,
+        linear-gradient(var(--accent), var(--accent)) top left / var(--trait) var(--equerre) no-repeat,
+        linear-gradient(var(--accent), var(--accent)) top right / var(--equerre) var(--trait) no-repeat,
+        linear-gradient(var(--accent), var(--accent)) top right / var(--trait) var(--equerre) no-repeat,
+        linear-gradient(var(--accent), var(--accent)) bottom left / var(--equerre) var(--trait) no-repeat,
+        linear-gradient(var(--accent), var(--accent)) bottom left / var(--trait) var(--equerre) no-repeat,
+        linear-gradient(var(--accent), var(--accent)) bottom right / var(--equerre) var(--trait) no-repeat,
+        linear-gradient(var(--accent), var(--accent)) bottom right / var(--trait) var(--equerre) no-repeat;
+}
+
+/* ---------- Fond : nuit bleue, lueur magique, treillis doré ---------- */
+body::before {
+    background:
+        radial-gradient(70rem 40rem at 85% -15%, rgba(70, 130, 190, 0.18), transparent 60%),
+        radial-gradient(50rem 32rem at -10% 35%, rgba(214, 173, 96, 0.06), transparent 60%),
+        linear-gradient(180deg, #0e1827 0%, var(--bg) 42rem);
+}
+
+body::after {
+    background-image:
+        repeating-linear-gradient(60deg, rgba(214, 173, 96, 0.08) 0 1px, transparent 1px 52px),
+        repeating-linear-gradient(-60deg, rgba(214, 173, 96, 0.08) 0 1px, transparent 1px 52px);
+    background-size: auto;
+    opacity: 1;
+}
+
+/* ---------- Titres ---------- */
+h1,
+h2,
+h3,
+h4,
+.hero-title,
+.page-title,
+.section-title,
+.case-title,
+.feature-title,
+.sub-card h4 {
+    letter-spacing: 0.01em;
+}
+
+.section-title {
+    font-size: clamp(1.8rem, 3.6vw, 2.7rem);
+    line-height: 1.15;
+}
+
+.case-title {
+    font-size: clamp(1.7rem, 3.4vw, 2.5rem);
+    line-height: 1.12;
+}
+
+/* Le titre principal en or « métal » : chaque ligne reçoit le même dégradé */
+.hero-title,
+.page-title {
+    font-weight: 700;
+    line-height: 1.02;
+    background: var(--or-metal);
+    background-size: 100% 1.02em;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.45));
+}
+
+.hero-title {
+    font-size: clamp(2.8rem, 7.6vw, 5.8rem);
+}
+
+.page-title {
+    font-size: clamp(2.4rem, 6.4vw, 4.6rem);
+}
+
+/* Les mots mis en avant gardent la police des titres, en or */
+.hero-title .serif,
+.page-title .serif,
+.section-title .serif,
+.case-title .serif {
+    font-family: inherit;
+    font-style: normal;
+    color: var(--accent);
+}
+
+/* ---------- Petites étiquettes : capitales à empattements ---------- */
+.eyebrow,
+.feature-meta,
+.case-index,
+.fact dt,
+.contact-label,
+.sub-card .label,
+.case-meta dt,
+.project-top,
+.panel-title .count {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+}
+
+.eyebrow {
+    font-size: 0.8rem;
+}
+
+.eyebrow::before {
+    width: 7px;
+    height: 7px;
+    transform: rotate(45deg);
+    box-shadow: 0 0 10px rgba(214, 173, 96, 0.6);
+}
+
+.eyebrow::after {
+    content: "";
+    width: 48px;
+    height: 1px;
+    background: linear-gradient(90deg, currentColor, transparent);
+}
+
+.feature-meta,
+.fact dt,
+.contact-label {
+    color: var(--faint);
+}
+
+.fact dd,
+.contact-value {
+    font-family: var(--font-sans);
+    font-weight: 600;
+}
+
+/* ---------- Boutons ---------- */
+.btn {
+    border-radius: 2px;
+    font-family: var(--font-display);
+    font-size: 0.84rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.25s;
+}
+
+.btn-sm {
+    font-size: 0.74rem;
+}
+
+.btn-primary {
+    border-color: var(--or-clair);
+    background: var(--or-metal);
+    color: var(--accent-ink);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+.btn-primary:hover {
+    background: linear-gradient(180deg, #f8e5b0 0%, #e2bb70 48%, #b98d47 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 22px rgba(214, 173, 96, 0.4);
+}
+
+.btn-ghost {
+    border-color: var(--accent-line);
+    background: rgba(11, 17, 25, 0.55);
+    color: var(--or-clair);
+}
+
+.btn-ghost:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+    box-shadow: inset 0 0 16px rgba(214, 173, 96, 0.18);
+}
+
+/* Ce qui mène à l'île 3D : la magie turquoise */
+.cube-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+.btn-ile {
+    border-color: var(--arcane-line);
+    background: var(--arcane-soft);
+    color: var(--arcane);
+}
+
+.btn-ile:hover {
+    border-color: var(--arcane);
+    box-shadow: inset 0 0 16px rgba(79, 209, 197, 0.2), 0 0 22px rgba(79, 209, 197, 0.25);
+}
+
+.icon-btn {
+    border-color: var(--accent-line);
+    border-radius: 2px;
+}
+
+/* ---------- En-tête et navigation ---------- */
+.site-header {
+    background: rgba(11, 17, 25, 0.84);
+}
+
+.site-header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent-line) 20%, var(--accent-line) 80%, transparent);
+}
+
+/* Le monogramme devient un écusson hexagonal */
+.brand-mark {
+    width: 42px;
+    border: 0;
+    border-radius: 0;
+    clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+    background: var(--or-metal);
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--accent-ink);
+}
+
+.nav a:not(.btn) {
+    border-radius: 2px;
+}
+
+.nav a[aria-current="page"] {
+    background: transparent;
+    color: var(--accent);
+    box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.nav a.nav-ile {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--arcane);
+}
+
+.nav a.nav-ile:hover {
+    color: var(--text);
+    background: var(--arcane-soft);
+}
+
+/* ---------- Cartes : cadre d'or à équerres ---------- */
+.card {
+    position: relative;
+    border-color: var(--line);
+    border-radius: 3px;
+    background: linear-gradient(180deg, rgba(24, 36, 50, 0.94), rgba(12, 19, 28, 0.96));
+}
+
+.card::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: 2;
+    pointer-events: none;
+    background: var(--coins);
+}
+
+/* Un losange d'or en haut des grands panneaux */
+.case::after,
+.panel::after,
+.feature.is-wide::after {
+    content: "";
+    position: absolute;
+    top: -7px;
+    left: 50%;
+    z-index: 3;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--bg);
+    background: var(--accent);
+    transform: translateX(-50%) rotate(45deg);
+    box-shadow: 0 0 14px rgba(214, 173, 96, 0.55);
+}
+
+a.card:hover,
+.card.is-hoverable:hover {
+    border-color: var(--accent-line);
+    box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.85), 0 0 34px -12px rgba(214, 173, 96, 0.35);
+}
+
+.feature {
+    overflow: visible;
+}
+
+.feature-media {
+    border-radius: 3px 3px 0 0;
+    border-bottom-color: var(--line-strong);
+}
+
+/* Les technos d'un projet présentées comme ses « compétences » */
+.chip {
+    border-color: rgba(214, 173, 96, 0.28);
+    border-radius: 2px;
+    background: linear-gradient(180deg, rgba(214, 173, 96, 0.09), rgba(214, 173, 96, 0.02));
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #e6dbc2;
+}
+
+.feature .chips::before {
+    content: "Compétences" / "";
+    flex-basis: 100%;
+    font-family: var(--font-display);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+
+.sub-card {
+    border-color: var(--line);
+    border-radius: 2px;
+    background: linear-gradient(180deg, rgba(214, 173, 96, 0.04), transparent 60%);
+}
+
+/* ---------- Accueil : portrait en arche avec sa plaque ---------- */
+.portrait::before {
+    inset: -10%;
+    border: 0;
+    border-radius: 50%;
+    transform: none;
+    background: radial-gradient(circle at 50% 45%, rgba(79, 209, 197, 0.16), transparent 62%);
+}
+
+.portrait img {
+    border: 2px solid var(--accent);
+    border-radius: 999px 999px 4px 4px / 260px 260px 4px 4px;
+    box-shadow: 0 0 0 6px var(--bg), 0 0 0 7px var(--accent-line), 0 30px 60px -24px rgba(0, 0, 0, 0.85);
+    filter: saturate(0.9) contrast(1.05);
+}
+
+.portrait-badge {
+    left: 50%;
+    bottom: -18px;
+    border-color: var(--accent);
+    border-radius: 2px;
+    background: linear-gradient(180deg, #1a2736, #0e1620);
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--or-clair);
+    transform: translateX(-50%);
+}
+
+.dot {
+    border-radius: 1px;
+    transform: rotate(45deg);
+}
+
+/* Les infos du profil sur une barre encadrée d'or */
+.facts {
+    border-top: 0;
+    border-bottom: 0;
+    background:
+        linear-gradient(90deg, transparent, var(--accent-line), transparent) top / 100% 1px no-repeat,
+        linear-gradient(90deg, transparent, var(--accent-line), transparent) bottom / 100% 1px no-repeat,
+        linear-gradient(90deg, transparent, rgba(214, 173, 96, 0.05) 25%, rgba(214, 173, 96, 0.05) 75%, transparent);
+}
+
+.fact {
+    padding-bottom: 22px;
+}
+
+/* ---------- Projets : filtres en onglets, parcours en losanges ---------- */
+.filter {
+    border-radius: 2px;
+    font-family: var(--font-display);
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+}
+
+.filter[aria-pressed="true"] {
+    border-color: var(--or-clair);
+    background: var(--or-metal);
+}
+
+.timeline > li::after {
+    border-radius: 1px;
+    transform: rotate(45deg);
+}
+
+.timeline > li::before {
+    background: linear-gradient(var(--accent-line), var(--line));
+}
+
+.shot-frame,
+.project-media,
+.contact-icon {
+    border-radius: 2px;
+}
+
+.contact-icon {
+    border-color: var(--accent-line);
+}
+
+/* ---------- Pied de page ---------- */
+.site-footer {
+    border-top: 0;
+    background: linear-gradient(90deg, transparent, var(--accent-line), transparent) top / 100% 1px no-repeat;
+}
+
+/* ---------- Journal de quête et succès (quete.css) ---------- */
+.quest-toast {
+    border-color: var(--accent);
+    border-radius: 2px;
+    background: linear-gradient(180deg, #1a2736, #0e1620);
+}
+
+.quest-toast strong {
+    font-family: var(--font-display);
+    letter-spacing: 0.04em;
+}
+
+/* ---------- L'île 3D (ile.css, chargé avant ce fichier) ---------- */
+.page-ile {
+    background:
+        radial-gradient(70rem 40rem at 50% 115%, rgba(214, 173, 96, 0.12), transparent 60%),
+        radial-gradient(60rem 34rem at 50% -10%, #17263a, transparent 70%),
+        var(--bg);
+}
+
+.ile-lieux,
+.ile-panneau,
+.ile-erreur {
+    border-color: var(--line-strong);
+    border-radius: 3px;
+    background: var(--coins), linear-gradient(180deg, rgba(22, 33, 46, 0.9), rgba(12, 18, 27, 0.92));
+}
+
+.ile-lieux summary {
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.ile-compteur {
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.ile-lieu {
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.ile-etiquette {
+    border-color: var(--accent-line);
+    border-radius: 2px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+}
+
+.ile-liste button,
+.ile-aide {
+    border-radius: 2px;
+}
+
+.ile-liste button[aria-current="true"] {
+    background: linear-gradient(90deg, rgba(214, 173, 96, 0.18), transparent);
+}
+
+.ile-chargement {
+    font-size: 0.9rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.ile-chargement-cube {
+    background: var(--arcane);
+    box-shadow: 0 0 18px var(--arcane);
+    transform: rotate(45deg);
+    animation: arene-cristal 1.6s ease-in-out infinite;
+}
+
+@keyframes arene-cristal {
+    50% {
+        transform: rotate(45deg) scale(0.6);
+        opacity: 0.5;
+    }
+}
+
+/* ---------- Focus clavier ---------- */
+:focus-visible {
+    outline-color: var(--accent);
+    border-radius: 2px;
+}
+
+.btn-ile:focus-visible,
+.nav a.nav-ile:focus-visible {
+    outline-color: var(--arcane);
+}
+
+/* ---------- Petit écran ---------- */
+@media (max-width: 760px) {
+    .portrait-badge {
+        bottom: -16px;
+    }
+
+    /* Le sur-titre passe sur deux lignes : on retire le trait de fin */
+    .eyebrow::after {
+        display: none;
+    }
+}

@@ -266,7 +266,7 @@ function creerScene() {
     renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog("#0d0d0f", 30, 70);
+    scene.fog = new THREE.Fog("#0b1119", 30, 70);
 
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 200);
 
@@ -316,7 +316,7 @@ function creerScene() {
         c.width = 512;
         c.height = Math.round(512 * hauteur / largeur);
         const ctx = c.getContext("2d");
-        const police = "600 " + Math.round(c.height * 0.55) + 'px "Space Grotesk"';
+        const police = "700 " + Math.round(c.height * 0.5) + 'px "Cinzel"';
         const dessiner = () => {
             ctx.fillStyle = "#c9a26b";
             ctx.fillRect(0, 0, c.width, c.height);
@@ -413,6 +413,34 @@ function creerScene() {
     // Placette centrale
     ile.add(maille(new THREE.CylinderGeometry(1.5, 1.55, 0.08, 10), mat("#6f675b"), 0, 0.04, 0));
     ile.add(maille(new THREE.CylinderGeometry(0.55, 0.55, 0.1, 10), mat("#5a534a"), 0, 0.05, 0));
+
+    // Cristal magique au-dessus de la placette : il éclaire l'île d'une lumière bleutée
+    ile.add(maille(new THREE.CylinderGeometry(0.4, 0.55, 0.34, 6), mat("#6f675b"), 0, 0.27, 0));
+    const cristal = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.42, 0),
+        new THREE.MeshStandardMaterial({ color: "#8eeaff", emissive: "#2bb7d6", emissiveIntensity: 1.5, flatShading: true, roughness: 0.3 })
+    );
+    cristal.scale.set(0.8, 1.6, 0.8);
+    cristal.position.y = 1.6;
+    ile.add(cristal);
+    const eclats = [0, 1, 2].map((i) => {
+        const e = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), cristal.material);
+        ile.add(e);
+        return e;
+    });
+    const placerEclats = (t) => eclats.forEach((e, i) => {
+        const a = t * 0.8 + i * (Math.PI * 2 / 3);
+        e.position.set(Math.cos(a) * 0.75, 1.6 + Math.sin(t * 1.3 + i) * 0.2, Math.sin(a) * 0.75);
+    });
+    placerEclats(0);
+    const lumiereCristal = new THREE.PointLight("#5fd8f0", 9, 9, 1.6);
+    lumiereCristal.position.y = 1.6;
+    ile.add(lumiereCristal);
+    decor((dt, t) => {
+        cristal.rotation.y += dt * 0.6;
+        cristal.position.y = 1.6 + Math.sin(t * 1.4) * 0.12;
+        placerEclats(t);
+    });
 
     // Angle de chaque lieu sur l'île (le premier face à la caméra au départ)
     const angleDu = (i) => i * (Math.PI * 2 / LIEUX.length);
