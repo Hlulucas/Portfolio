@@ -18,8 +18,8 @@
         { id: "filtre", titre: "Stratège", desc: "Filtrer les projets." },
         { id: "cv", titre: "Recruteur avisé", desc: "Télécharger mon CV." },
         { id: "contact", titre: "Prise de contact", desc: "Passer par la page Contact." },
-        { id: "ile", titre: "Explorateur", desc: "Visiter l'île en 3D." },
-        { id: "collection", titre: "Collectionneur", desc: "Trouver les 8 lieux de l'île." },
+        { id: "carte", titre: "Explorateur", desc: "Entrer dans l'arène en 3D." },
+        { id: "collection", titre: "Collectionneur", desc: "Trouver les 8 lieux de l'arène." },
         { id: "console", titre: "Hacker", desc: "Taper une commande dans la console.", secret: true },
         { id: "konami", titre: "Old school", desc: "Entrer le code Konami.", secret: true }
     ];
@@ -86,7 +86,7 @@
     function majInterface() {
         var n = nbDebloques();
         var actif = SUCCES.some(function (x) {
-            return etat[x.id] && ["accueil", "parcours", "projets", "contact", "etude", "ile"].indexOf(x.id) === -1;
+            return etat[x.id] && ["accueil", "parcours", "projets", "contact", "etude", "carte"].indexOf(x.id) === -1;
         });
         bouton.innerHTML = '<span aria-hidden="true">🏆</span>' + (actif ? " " + n + "/" + SUCCES.length : "");
         bouton.classList.toggle("is-active", actif);
@@ -178,7 +178,7 @@
                 "  <b>parcours</b>    formations et expériences",
                 "  <b>contact</b>     me joindre",
                 "  <b>cv</b>          télécharger mon CV",
-                "  <b>ile</b>         visiter l'île en 3D",
+                "  <b>arene</b>       entrer dans l'arène en 3D",
                 "  <b>quete</b>       ouvrir le journal de quête",
                 "  <b>clear</b>       vider la console",
                 "  <b>exit</b>        fermer"
@@ -237,12 +237,12 @@
         },
         clear: function () { sortie.innerHTML = ""; return ""; },
         exit: function () { konsole.close(); return ""; },
-        ile: function () {
-            location.href = "ile.html";
-            return "Direction l'île…";
+        arene: function () {
+            location.href = "carte.html";
+            return "Direction l'arène…";
         },
         sudo: function () { return "Bien essayé 😉 Permission refusée."; },
-        ls: function () { return "index.html  competences.html  projets.html  contact.html  ile.html  Lucas_HURTREL.pdf"; }
+        ls: function () { return "index.html  competences.html  projets.html  contact.html  carte.html  Lucas_HURTREL.pdf"; }
     };
     COMMANDES.help = COMMANDES.aide;
     COMMANDES.competences = COMMANDES.stack;
@@ -329,9 +329,9 @@
     if (page === "competences") debloquer("parcours", true);
     if (page === "projets") debloquer("projets", true);
     if (page === "contact") debloquer("contact", true);
-    if (page === "ile") debloquer("ile", true);
+    if (page === "carte") debloquer("carte", true);
 
-    /* L'île 3D (ile.js) débloque ses propres succès avec cette fonction */
+    /* L'arène 3D (carte.js) débloque ses propres succès avec cette fonction */
     window.queteDebloquer = debloquer;
 
     document.addEventListener("click", function (e) {
