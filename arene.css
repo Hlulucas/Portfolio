@@ -482,7 +482,9 @@ a.card:hover,
 
 .carte-lieux,
 .carte-panneau,
-.carte-erreur {
+.carte-erreur,
+.carte-hud,
+.carte-minimap {
     border-color: var(--line-strong);
     border-radius: 3px;
     background: var(--coins), linear-gradient(180deg, rgba(22, 33, 46, 0.9), rgba(12, 18, 27, 0.92));

@@ -4,11 +4,15 @@
    Tout le décor est inventé pour ce portfolio : rien n'est repris d'un jeu existant.
    - Three.js dessine la scène ; tout le texte reste en HTML (liste et fiche),
      donc lisible, accessible et utilisable même si la 3D ne s'affiche pas.
-   - Glisser : tourner autour de l'arène. Molette ou pincer : zoomer.
+   - La caméra suit le personnage ; la mini-carte montre toute l'arène.
+   - Glisser : tourner autour de l'arène. Molette ou pincer : zoomer (jusqu'à la vue d'ensemble).
    - Clic sur un bâtiment : le personnage y va par les chemins et la fiche du projet s'ouvre.
-   - Clic sur le sol : le personnage s'y déplace.
+   - Clic sur le sol ou la mini-carte : le personnage s'y déplace.
+   - Touches A Z E R (ou les boutons du bas) : quatre sorts.
    Couleurs : turquoise = on peut cliquer, or = lieu déjà trouvé. */
 import * as THREE from "./vendor/three.min.js";
+// Post-traitement de Three.js : le halo lumineux autour des cristaux, orbes et sorts
+import { EffectComposer, RenderPass, UnrealBloomPass, OutputPass } from "./vendor/three-effets.min.js";
 
 /* ==========================================================================
    1. Contenu : les lieux de l'arène (un lieu = un projet ou une page)
@@ -121,7 +125,16 @@ const ui = {
     etiquette: document.querySelector("[data-etiquette]"),
     aide: document.querySelector("[data-aide]"),
     chargement: document.querySelector("[data-chargement]"),
-    erreur: document.querySelector("[data-erreur]")
+    erreur: document.querySelector("[data-erreur]"),
+    hud: document.querySelector("[data-hud]"),
+    niveau: document.querySelector("[data-niveau]"),
+    xp: document.querySelector("[data-xp]"),
+    xpBarre: document.querySelector("[data-xp-barre]"),
+    xpTexte: document.querySelector("[data-xp-texte]"),
+    sorts: [...document.querySelectorAll("[data-sort]")],
+    minimap: document.querySelector("[data-minimap]"),
+    flottant: document.querySelector("[data-flottant]"),
+    vue: document.querySelector("[data-vue]")
 };
 
 /* Lieux déjà trouvés, gardés dans le navigateur du visiteur */
@@ -134,10 +147,15 @@ let survol = null;      // id du lieu sous la souris
 
 // Petit écran : la liste est repliée par défaut (elle prendrait trop de place)
 if (matchMedia("(max-width: 760px)").matches) ui.lieux.open = false;
-if (tactile) ui.aide.textContent = "Glisse pour tourner autour de l'arène. Touche un bâtiment pour ouvrir son projet.";
+if (tactile) ui.aide.textContent = "Touche le sol pour te déplacer et un bâtiment pour ouvrir son projet. Glisse pour tourner.";
 
 function echapper(texte) {
     return texte.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+}
+
+// Le niveau s'écrit en chiffres romains, comme gravé dans la pierre (I à IX)
+function romain(n) {
+    return ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"][n - 1] || String(n);
 }
 
 function remplirListe() {
@@ -150,6 +168,11 @@ function remplirListe() {
         "<span>" + echapper(l.nom) + "</span></span></button></li>"
     ).join("");
     ui.compteur.textContent = trouves.length + " sur " + LIEUX.length + " trouvés";
+    // Chaque lieu découvert rapporte un niveau, comme l'expérience dans un jeu
+    ui.niveau.textContent = romain(1 + trouves.length);
+    ui.xp.setAttribute("aria-valuenow", trouves.length);
+    ui.xpBarre.style.width = (trouves.length / LIEUX.length * 100) + "%";
+    ui.xpTexte.textContent = trouves.length + " / " + LIEUX.length + " lieux";
 }
 
 function remplirPanneau(lieu) {
@@ -184,7 +207,9 @@ function ouvrirLieu(id, options = {}) {
     const lieu = LIEUX.find((l) => l.id === id);
     if (!lieu) return;
     selection = id;
+    const nouveau = !trouves.includes(id);
     marquerTrouve(id);
+    if (nouveau) annoncerNiveau();
     remplirPanneau(lieu);
     remplirListe();
     ui.panneau.hidden = false;
@@ -192,7 +217,7 @@ function ouvrirLieu(id, options = {}) {
     void ui.panneau.offsetWidth; // relance l'animation d'ouverture
     ui.panneau.classList.add("is-ouvert");
     if (options.focus !== false) ui.panneau.querySelector("[data-titre]").focus({ preventScroll: true });
-    if (scene3d) scene3d.allerAuLieu(id);
+    if (scene3d) scene3d.allerAuLieu(id, nouveau);
     masquerAide();
 }
 
@@ -207,6 +232,19 @@ function fermerLieu() {
     // Rend le focus au bouton de la liste pour ne pas perdre le visiteur au clavier
     const bouton = ui.liste.querySelector('[data-lieu="' + ancien + '"]');
     if (bouton && ui.lieux.open && focusDansFiche) bouton.focus();
+}
+
+// Chaque nouveau lieu fait monter d'un niveau : grand titre doré au centre de l'écran
+let minuteurAnnonce = 0;
+function annoncerNiveau() {
+    clearTimeout(minuteurAnnonce);
+    minuteurAnnonce = setTimeout(() => ui.flottant.classList.remove("is-visible"), 2600);
+    ui.flottant.textContent = trouves.length === LIEUX.length ? "Arène complète" : "Niveau " + romain(1 + trouves.length);
+    ui.flottant.classList.remove("is-visible");
+    ui.niveau.classList.remove("is-monte");
+    void ui.flottant.offsetWidth; // relance les animations
+    ui.flottant.classList.add("is-visible");
+    ui.niveau.classList.add("is-monte");
 }
 
 function lieuVoisin(sens) {
@@ -244,6 +282,56 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && selection && !document.querySelector("dialog[open]")) fermerLieu();
 });
 
+/* Les sorts : touches A Z E R d'un clavier français (Q W E R en anglais).
+   On écoute la position de la touche (e.code), pas la lettre : ça marche sur tous les claviers. */
+const CODES_SORTS = ["KeyQ", "KeyW", "KeyE", "KeyR"];
+let touches = ["A", "Z", "E", "R"];
+
+function afficherTouches() {
+    ui.sorts.forEach((bouton, i) => {
+        bouton.querySelector("[data-touche]").textContent = touches[i];
+        bouton.setAttribute("aria-label", "Sort " + touches[i] + " : " + bouton.querySelector("strong").textContent + ". " + bouton.querySelector("[data-desc]").textContent);
+    });
+    const rappel = ui.aide.querySelector("[data-touches]");
+    if (rappel) rappel.textContent = touches.join(" ");
+}
+afficherTouches();
+// Si le navigateur sait lire la disposition du clavier, on affiche les vraies lettres
+if (navigator.keyboard && navigator.keyboard.getLayoutMap) {
+    navigator.keyboard.getLayoutMap().then((disposition) => {
+        touches = CODES_SORTS.map((code, i) => (disposition.get(code) || touches[i]).toUpperCase());
+        afficherTouches();
+    }).catch(() => { /* on garde A Z E R */ });
+}
+
+ui.sorts.forEach((bouton, i) => bouton.addEventListener("click", () => { if (scene3d) scene3d.lancerSort(i); }));
+document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (e.target.closest && e.target.closest("input, textarea, dialog, [contenteditable]")) return;
+    const i = CODES_SORTS.indexOf(e.code);
+    if (i >= 0 && scene3d) scene3d.lancerSort(i);
+});
+
+// Appelée par la scène à chaque image : le voile sombre qui tourne sur un sort en recharge
+const rechargesAffichees = [0, 0, 0, 0];
+function afficherRecharges(fractions) {
+    fractions.forEach((f, i) => {
+        const arrondi = Math.ceil(f * 100) / 100;
+        if (arrondi === rechargesAffichees[i]) return;
+        rechargesAffichees[i] = arrondi;
+        const bouton = ui.sorts[i];
+        bouton.style.setProperty("--recharge", arrondi);
+        bouton.classList.toggle("is-recharge", arrondi > 0);
+        bouton.setAttribute("aria-disabled", arrondi > 0 ? "true" : "false");
+    });
+}
+function sortLance(i) {
+    const bouton = ui.sorts[i];
+    bouton.classList.remove("is-lance");
+    void bouton.offsetWidth; // relance l'animation
+    bouton.classList.add("is-lance");
+}
+
 remplirListe();
 setTimeout(masquerAide, 14000); // l'aide s'efface d'elle-même au bout d'un moment
 
@@ -261,6 +349,8 @@ try {
     ui.chargement.hidden = true;
     ui.erreur.hidden = false;
     ui.aide.hidden = true;
+    ui.hud.hidden = true;
+    ui.minimap.closest(".carte-minimap").hidden = true;
 }
 
 function creerScene() {
@@ -274,6 +364,14 @@ function creerScene() {
     scene.fog = new THREE.Fog("#0b1119", 30, 70);
 
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 200);
+
+    // Halo lumineux (« bloom ») : ce qui brille fort déborde en une lueur douce.
+    // La scène est d'abord dessinée dans une image intermédiaire, puis le halo y est ajouté.
+    const imageScene = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    const composeur = new EffectComposer(renderer, imageScene);
+    composeur.addPass(new RenderPass(scene, camera));
+    composeur.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.65, 0.45, 0.78));
+    composeur.addPass(new OutputPass());
 
     // Fonctions appelées à chaque image (sbires, orbes, magma…)
     const animations = [];
@@ -312,6 +410,115 @@ function creerScene() {
     const cylindre = (r, h, couleur, x, y, z, segments = 8) => maille(new THREE.CylinderGeometry(r, r, h, segments), mat(couleur), x, y, z);
     // Matériau qui brille : cristaux, orbes, lave
     const lumineux = (couleur, lueur, intensite) => new THREE.MeshStandardMaterial({ color: couleur, emissive: lueur, emissiveIntensity: intensite, flatShading: true, roughness: 0.3 });
+    // Couleur « plus que blanche » : au-delà de 1, le halo lumineux s'en empare
+    const eclatant = (couleur, force) => new THREE.Color(couleur).multiplyScalar(force);
+
+    // Petites textures dessinées dans un canvas
+    function texture(largeur, hauteur, dessiner) {
+        const c = document.createElement("canvas");
+        c.width = largeur;
+        c.height = hauteur;
+        dessiner(c.getContext("2d"));
+        return new THREE.CanvasTexture(c);
+    }
+    // Une tache ronde et floue : la forme de toutes les particules
+    const tache = texture(64, 64, (ctx) => {
+        const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        g.addColorStop(0, "rgba(255,255,255,1)");
+        g.addColorStop(0.35, "rgba(255,255,255,0.75)");
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 64);
+    });
+    // Un dégradé vertical : les colonnes de lumière s'effacent vers le haut
+    const degrade = texture(4, 64, (ctx) => {
+        const g = ctx.createLinearGradient(0, 0, 0, 64);
+        g.addColorStop(0, "#000");
+        g.addColorStop(1, "#fff");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 4, 64);
+    });
+    // Matériau des particules : des points qui s'additionnent à la lumière
+    const particules = (couleur, taille, force = 2.5) => new THREE.PointsMaterial({ color: eclatant(couleur, force), map: tache, size: taille, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const additif = (couleur, force, options = {}) => new THREE.MeshBasicMaterial(Object.assign({ color: eclatant(couleur, force), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }, options));
+
+    /* Effets passagers (étincelles, ondes, tirs…) : chacun est une fonction appelée à chaque image,
+       qui renvoie false quand l'effet est fini (on le retire alors de la scène). */
+    const effets = [];
+    function retirer(...objets) {
+        objets.forEach((o) => {
+            scene.remove(o);
+            o.geometry.dispose();
+            o.material.dispose();
+        });
+    }
+
+    // Gerbe d'étincelles lancées dans toutes les directions, qui retombent et s'éteignent
+    function gerbe(x, y, z, couleur, { n = 16, vitesse = 2, montee = 2, gravite = 6, duree = 0.6, taille = 0.13 } = {}) {
+        const positions = new Float32Array(n * 3);
+        const vitesses = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) {
+            const a = Math.random() * Math.PI * 2, v = vitesse * (0.3 + Math.random() * 0.7);
+            vitesses.set([Math.cos(a) * v, montee * (0.4 + Math.random()), Math.sin(a) * v], i * 3);
+            positions.set([x, y, z], i * 3);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        const points = new THREE.Points(geo, particules(couleur, taille));
+        points.frustumCulled = false;
+        scene.add(points);
+        let vie = 0;
+        effets.push((dt) => {
+            vie += dt;
+            for (let i = 0; i < n * 3; i += 3) {
+                vitesses[i + 1] -= gravite * dt;
+                positions[i] += vitesses[i] * dt;
+                positions[i + 1] = Math.max(0.05, positions[i + 1] + vitesses[i + 1] * dt);
+                positions[i + 2] += vitesses[i + 2] * dt;
+            }
+            geo.attributes.position.needsUpdate = true;
+            points.material.opacity = Math.max(0, 1 - vie / duree);
+            if (vie < duree) return true;
+            retirer(points);
+            return false;
+        });
+    }
+
+    // Onde de choc : un anneau lumineux qui s'élargit au sol
+    function onde(x, z, couleur, rayonMax, duree) {
+        const m = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 48), additif(couleur, 2.2, { side: THREE.DoubleSide }));
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(x, 0.1, z);
+        scene.add(m);
+        let vie = 0;
+        effets.push((dt) => {
+            vie += dt;
+            const t = Math.min(1, vie / duree);
+            m.scale.setScalar(0.1 + (1 - (1 - t) ** 3) * rayonMax);
+            m.material.opacity = 1 - t;
+            if (t < 1) return true;
+            retirer(m);
+            return false;
+        });
+    }
+
+    // Colonne de lumière qui jaillit du sol puis s'efface
+    function colonneLumiere(x, z, couleur, rayon, hauteur, duree) {
+        const geo = new THREE.CylinderGeometry(rayon, rayon, hauteur, 24, 1, true).translate(0, hauteur / 2, 0);
+        const m = new THREE.Mesh(geo, additif(couleur, 1.3, { alphaMap: degrade, side: THREE.DoubleSide }));
+        m.position.set(x, 0, z);
+        scene.add(m);
+        let vie = 0;
+        effets.push((dt) => {
+            vie += dt;
+            const t = Math.min(1, vie / duree);
+            m.scale.set(1 + t * 0.6, Math.min(1, vie * 5), 1 + t * 0.6);
+            m.material.opacity = 1 - t;
+            if (t < 1) return true;
+            retirer(m);
+            return false;
+        });
+    }
 
     // Plaque bleu nuit gravée d'or, avec le texte dessiné dans un canvas
     function plaque(texte, largeur, hauteur) {
@@ -355,6 +562,12 @@ function creerScene() {
         const dx = bx - ax, dz = bz - az;
         const t = THREE.MathUtils.clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz), 0, 1);
         return Math.hypot(px - ax - t * dx, pz - az - t * dz);
+    }
+    // Garde un point sur le plateau, un peu en retrait du bord
+    function borner(p) {
+        const angle = Math.atan2(p.z, p.x), max = rayonForme(angle) - 0.6;
+        if (Math.hypot(p.x, p.z) > max) p.set(Math.cos(angle) * max, p.y, Math.sin(angle) * max);
+        return p;
     }
 
     /* ---------- Lumières : clair de lune, la magie des cristaux fait le reste ---------- */
@@ -496,13 +709,51 @@ function creerScene() {
     const eau = new THREE.MeshStandardMaterial({ color: "#225f7d", emissive: "#0a3049", emissiveIntensity: 0.8, roughness: 0.25, metalness: 0.1, flatShading: true });
     arene.add(bande(-BOUT_RIVIERE, -BOUT_RIVIERE, BOUT_RIVIERE, BOUT_RIVIERE, LARGEUR_RIVIERE, eau, 0.02));
     // La rivière tombe en cascade aux deux bouts du plateau
-    const cascade = new THREE.MeshStandardMaterial({ color: "#5fb6d9", emissive: "#1d6f93", emissiveIntensity: 0.6, transparent: true, opacity: 0.55, flatShading: true });
+    // Traits clairs sur fond noir : en se déplaçant, ils donnent l'impression que l'eau coule
+    function textureCourant(nombre, graine) {
+        const t = texture(64, 256, (ctx) => {
+            ctx.fillStyle = "#000";
+            ctx.fillRect(0, 0, 64, 256);
+            ctx.strokeStyle = "#cdf3ff";
+            ctx.lineCap = "round";
+            const h = aleatoire(graine);
+            for (let i = 0; i < nombre; i++) {
+                const x = 4 + h() * 56, y = h() * 256, l = 10 + h() * 30;
+                ctx.globalAlpha = 0.2 + h() * 0.6;
+                ctx.lineWidth = 1 + h() * 1.5;
+                // Dessiné deux fois (décalé d'une hauteur) pour que le motif se raccorde en boucle
+                [0, -256].forEach((d) => {
+                    ctx.beginPath();
+                    ctx.moveTo(x, y + d);
+                    ctx.lineTo(x, y + l + d);
+                    ctx.stroke();
+                });
+            }
+        });
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+    }
+    const chuteTexture = textureCourant(22, 5);
+    chuteTexture.repeat.set(2, 1);
+    const cascade = new THREE.MeshStandardMaterial({ color: "#5fb6d9", emissive: "#bfefff", emissiveMap: chuteTexture, emissiveIntensity: 1.2, transparent: true, opacity: 0.6, flatShading: true });
     [1, -1].forEach((sens) => {
         const chute = new THREE.Mesh(new THREE.BoxGeometry(LARGEUR_RIVIERE, 2.6, 0.06), cascade);
         const d = BOUT_RIVIERE + 0.05;
         chute.position.set(sens * d, -1.26, sens * d);
         chute.rotation.y = Math.PI / 4;
         arene.add(chute);
+    });
+    // Les reflets posés sur la rivière (sous les voies qui la traversent)
+    const reflets = textureCourant(30, 11);
+    reflets.repeat.set(1, 6);
+    const courant = new THREE.Mesh(new THREE.PlaneGeometry(LARGEUR_RIVIERE * 0.9, 2 * BOUT_RIVIERE * Math.SQRT2), additif("#7fd0f0", 0.9, { map: reflets, opacity: 0.85 }));
+    courant.rotation.set(-Math.PI / 2, 0, Math.PI / 4);
+    courant.position.y = 0.05;
+    arene.add(courant);
+    decor((dt) => {
+        reflets.offset.y -= dt * 0.08;
+        chuteTexture.offset.y += dt * 0.5;
     });
 
     const terre = mat("#776c58");
@@ -598,6 +849,39 @@ function creerScene() {
     }
     arene.add(touffes);
 
+    // Lucioles : de petites lumières qui flottent et clignotent au-dessus de la jungle
+    const lucioles = [];
+    for (let essai = 0; essai < 2000 && lucioles.length < (tactile ? 28 : 46); essai++) {
+        const [x, z] = pointAuHasard();
+        if (placeLibre(x, z, -0.1)) lucioles.push({ x, z, y: 0.35 + hasard() * 0.9, phase: hasard() * 6.3, vitesse: 0.6 + hasard() * 0.8 });
+    }
+    const lucPositions = new Float32Array(lucioles.length * 3);
+    const lucCouleurs = new Float32Array(lucioles.length * 3);
+    const lucGeo = new THREE.BufferGeometry();
+    lucGeo.setAttribute("position", new THREE.BufferAttribute(lucPositions, 3));
+    lucGeo.setAttribute("color", new THREE.BufferAttribute(lucCouleurs, 3));
+    const lucMat = particules("#ffffff", 0.17, 1);
+    lucMat.vertexColors = true;
+    const nuee = new THREE.Points(lucGeo, lucMat);
+    nuee.frustumCulled = false;
+    arene.add(nuee);
+    const teinteLuciole = eclatant("#e4ff9e", 2.4);
+    function placerLucioles(t) {
+        lucioles.forEach((l, i) => {
+            lucPositions[i * 3] = l.x + Math.sin(t * 0.4 * l.vitesse + l.phase) * 0.35;
+            lucPositions[i * 3 + 1] = l.y + Math.sin(t * 0.9 * l.vitesse + l.phase * 2) * 0.18;
+            lucPositions[i * 3 + 2] = l.z + Math.cos(t * 0.35 * l.vitesse + l.phase) * 0.35;
+            const eclat = 0.2 + 0.8 * Math.max(0, Math.sin(t * 1.7 * l.vitesse + l.phase)) ** 2;
+            lucCouleurs[i * 3] = teinteLuciole.r * eclat;
+            lucCouleurs[i * 3 + 1] = teinteLuciole.g * eclat;
+            lucCouleurs[i * 3 + 2] = teinteLuciole.b * eclat;
+        });
+        lucGeo.attributes.position.needsUpdate = true;
+        lucGeo.attributes.color.needsUpdate = true;
+    }
+    placerLucioles(1);
+    decor((dt, t) => placerLucioles(t));
+
     /* ---------- Ciel : étoiles et grille dorée en contrebas ---------- */
     const etoilesGeo = new THREE.BufferGeometry();
     const pts = [];
@@ -621,8 +905,10 @@ function creerScene() {
        5. Les bâtiments : chaque projet devient un lieu de l'arène.
        Chaque modèle est construit façade vers +Z, puis tourné (voir PLAN).
        ========================================================================== */
-    const BLEU = { clair: "#9fe6ff", lueur: "#2aa7e0" };
-    const ROUGE = { clair: "#ffb3b3", lueur: "#d93a4a" };
+    // force : intensité de la lueur (le rouge paraît moins lumineux à l'œil, il en faut plus)
+    const BLEU = { clair: "#9fe6ff", lueur: "#2aa7e0", force: 2.2 };
+    const ROUGE = { clair: "#ffb3b3", lueur: "#d93a4a", force: 3.2 };
+    const tours = []; // toutes les tourelles, pour qu'elles puissent tirer sur les sbires
     const PIERRE = "#6f7782", PIERRE_SOMBRE = "#4f5661";
 
     // Une tourelle : socle, fût en pierre cerclé d'or, orbe magique tenu par trois griffes
@@ -638,9 +924,10 @@ function creerScene() {
             griffe.rotation.set(-0.35 * Math.cos(a), 0, 0.35 * Math.sin(a)); // pointe penchée vers l'orbe
             g.add(griffe);
         }
-        const orbe = maille(new THREE.IcosahedronGeometry(0.2, 0), lumineux(equipe.clair, equipe.lueur, 1.6), 0, 2.45, 0);
+        const orbe = maille(new THREE.IcosahedronGeometry(0.2, 0), lumineux(equipe.clair, equipe.lueur, equipe.force), 0, 2.45, 0);
         orbe.castShadow = false;
         g.add(orbe);
+        tours.push({ camp: equipe === ROUGE ? "rouge" : "bleu", orbe, force: equipe.force, recharge: 0, eclat: 0, pos: new THREE.Vector3(), x: 0, z: 0 });
         const phase = hasard() * 6;
         decor((dt, t) => {
             orbe.rotation.y += dt * 1.2;
@@ -663,7 +950,7 @@ function creerScene() {
         g.add(cercle);
         g.add(maille(new THREE.CylinderGeometry(0.5, 0.68, 0.36, 6), mat(PIERRE), 0, 0.38, 0));
         g.add(maille(new THREE.CylinderGeometry(0.55, 0.55, 0.07, 6), dore(), 0, 0.58, 0));
-        const matiere = lumineux(equipe.clair, equipe.lueur, 1.5);
+        const matiere = lumineux(equipe.clair, equipe.lueur, equipe.force * 0.7);
         const cristal = maille(new THREE.OctahedronGeometry(0.46, 0), matiere, 0, 1.65, 0);
         cristal.scale.set(0.8, 1.7, 0.8);
         cristal.castShadow = false;
@@ -686,6 +973,30 @@ function creerScene() {
             cristal.position.y = 1.65 + Math.sin(t * 1.4) * 0.12;
             placerEclats(t);
         });
+        // Des étincelles montent doucement du cristal en tournant
+        const N = 14;
+        const pos = new Float32Array(N * 3), teintes = new Float32Array(N * 3);
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute("color", new THREE.BufferAttribute(teintes, 3));
+        const matEtincelles = particules("#ffffff", 0.13, 1);
+        matEtincelles.vertexColors = true;
+        const etincelles = new THREE.Points(geo, matEtincelles);
+        etincelles.frustumCulled = false;
+        g.add(etincelles);
+        const teinte = eclatant(equipe.clair, 2.2);
+        const placerEtincelles = (t) => {
+            for (let i = 0; i < N; i++) {
+                const p = (t * 0.22 + i / N) % 1, a = i * 2.4 + t * 0.4, r = 0.25 + p * 0.55;
+                pos.set([Math.cos(a) * r, 0.8 + p * 2.6, Math.sin(a) * r], i * 3);
+                const k = Math.sin(p * Math.PI); // apparaît puis s'éteint en montant
+                teintes.set([teinte.r * k, teinte.g * k, teinte.b * k], i * 3);
+            }
+            geo.attributes.position.needsUpdate = true;
+            geo.attributes.color.needsUpdate = true;
+        };
+        placerEtincelles(0.5);
+        decor((dt, t) => placerEtincelles(t));
         [Math.PI, Math.PI - 0.95, Math.PI + 0.95].forEach((a) => {
             const x = Math.sin(a) * 1.15, z = Math.cos(a) * 1.15;
             g.add(maille(new THREE.CylinderGeometry(0.09, 0.15, 0.9, 4), mat(PIERRE), x, 0.65, z));
@@ -874,6 +1185,14 @@ function creerScene() {
     });
     const zones = lieux3d.map((l) => l.zone);
 
+    // Position de chaque tourelle dans l'arène (pour mesurer la portée de ses tirs)
+    scene.updateMatrixWorld(true);
+    tours.forEach((tr) => {
+        tr.orbe.getWorldPosition(tr.pos);
+        tr.x = tr.pos.x;
+        tr.z = tr.pos.z;
+    });
+
     /* ---------- Les sbires : de petites troupes qui avancent sur les trois voies ---------- */
     function longueurTrace(trace) {
         let total = 0;
@@ -892,32 +1211,128 @@ function creerScene() {
             distance -= longueur;
         }
     }
+    const COULEURS_SBIRES = { bleu: "#4b8fe0", rouge: "#d0505a" };
+    const sbires = [];
+    function tuerSbire(s, sansEclat) {
+        s.vivant = false;
+        s.m.visible = false;
+        if (!sansEclat) gerbe(s.x, 0.25, s.z, COULEURS_SBIRES[s.camp], { n: 14, vitesse: 1.8, montee: 2.2, duree: 0.55, taille: 0.12 });
+    }
+    // Les sorts du personnage ne touchent que les sbires adverses (les rouges)
+    function toucherSbires(p, rayon) {
+        sbires.forEach((s) => {
+            if (s.vivant && s.sorti && s.camp === "rouge" && Math.hypot(s.x - p.x, s.z - p.z) < rayon) tuerSbire(s);
+        });
+    }
+    // Le tir d'une tourelle : une boule de lumière qui file vers sa cible
+    function tirer(tour, cible) {
+        const teinte = tour.camp === "bleu" ? "#7fd8ff" : "#ff8a8a";
+        const boule = new THREE.Mesh(new THREE.IcosahedronGeometry(0.1, 1), new THREE.MeshBasicMaterial({ color: eclatant(teinte, 3.5) }));
+        boule.position.copy(tour.pos);
+        scene.add(boule);
+        const but = new THREE.Vector3();
+        effets.push((dt) => {
+            but.set(cible.x, 0.3, cible.z);
+            const reste = boule.position.distanceTo(but);
+            if (reste > 0.12) {
+                boule.position.lerp(but, Math.min(1, 9 * dt / reste));
+                return true;
+            }
+            if (cible.vivant) tuerSbire(cible);
+            gerbe(but.x, 0.35, but.z, teinte, { n: 10, vitesse: 1.4, montee: 1.4, duree: 0.4, taille: 0.12 });
+            retirer(boule);
+            return false;
+        });
+    }
+
     if (!reduireMouvements) {
-        const PERIODE = 16, VITESSE_SBIRES = 0.85, DEPART = 1.9;
-        const sbires = [];
-        Object.values(VOIES).forEach((voie) => {
-            const milieu = longueurTrace(voie) / 2; // les deux camps se rejoignent au milieu de la voie
-            [[voie, "#4b8fe0"], [[...voie].reverse(), "#d0505a"]].forEach(([trace, couleur]) => {
-                for (let i = 0; i < 3; i++) {
+        const PERIODE = 24, VITESSE_SBIRES = 1.1, DEPART = 1.9, PORTEE_TOUR = 2.4;
+        // Une vague de trois sbires par camp et par voie, toutes les PERIODE secondes
+        const lignes = Object.values(VOIES).map((voie, n) => ({
+            traces: { bleu: voie, rouge: [...voie].reverse() },
+            longueur: longueurTrace(voie),
+            chrono: PERIODE - n * 2, // les trois voies ne partent pas en même temps
+            membres: []
+        }));
+        lignes.forEach((ligne) => {
+            ["bleu", "rouge"].forEach((camp) => {
+                for (let rang = 0; rang < 3; rang++) {
                     const m = new THREE.Group();
-                    m.add(maille(new THREE.CapsuleGeometry(0.09, 0.1, 2, 6), mat(couleur), 0, 0.2, 0));
+                    m.add(maille(new THREE.CapsuleGeometry(0.09, 0.1, 2, 6), mat(COULEURS_SBIRES[camp]), 0, 0.2, 0));
                     m.add(maille(new THREE.ConeGeometry(0.08, 0.12, 4), dore(), 0, 0.38, 0));
+                    m.visible = false;
                     arene.add(m);
-                    sbires.push({ m, trace, milieu, retard: i * 0.6 });
+                    const s = { m, camp, ligne, rang, d: 0, pv: 0, vivant: false, sorti: false, attente: 0, elan: 0, x: 0, z: 0 };
+                    ligne.membres.push(s);
+                    sbires.push(s);
                 }
             });
         });
-        decor((dt, t) => sbires.forEach((s) => {
-            const parcouru = ((t - s.retard) % PERIODE + PERIODE) % PERIODE * VITESSE_SBIRES;
-            const d = DEPART + parcouru;
-            // Ils apparaissent à la sortie de leur base et disparaissent en se rencontrant
-            const taille = Math.min(1, parcouru / 0.3, (s.milieu - d) / 0.3);
-            s.m.visible = taille > 0;
-            if (!s.m.visible) return;
-            const p = pointSur(s.trace, d);
-            s.m.position.set(p.x, 0.05 + Math.abs(Math.sin(t * 9 + s.retard * 3)) * 0.04, p.z);
-            s.m.rotation.y = p.angle;
-            s.m.scale.setScalar(taille);
+
+        function nouvelleVague(ligne) {
+            ligne.chrono = 0;
+            ligne.membres.forEach((s) => {
+                if (s.vivant && s.sorti) tuerSbire(s); // les survivants de la vague d'avant s'effacent
+                Object.assign(s, { d: DEPART - s.rang * 0.55, pv: 3, vivant: true, sorti: false, attente: 0.4 + Math.random() * 0.8, elan: 0 });
+            });
+        }
+
+        // Chaque sbire avance sur sa voie ; au contact d'un ennemi il frappe, sous une tourelle ennemie il s'arrête
+        animations.push((dt, t) => lignes.forEach((ligne) => {
+            ligne.chrono += dt;
+            if (ligne.chrono >= PERIODE) nouvelleVague(ligne);
+            ligne.membres.forEach((s) => {
+                if (!s.vivant) return;
+                // L'ennemi le plus proche devant lui (les deux camps parcourent la voie en sens inverse)
+                let cible = null, ecart = Infinity;
+                ligne.membres.forEach((e) => {
+                    if (!e.vivant || !e.sorti || e.camp === s.camp) return;
+                    const g = ligne.longueur - e.d - s.d;
+                    if (g > -0.3 && g < ecart) { ecart = g; cible = e; }
+                });
+                const amiDevant = ligne.membres.some((a) => a !== s && a.vivant && a.camp === s.camp && a.d > s.d && a.d - s.d < 0.42);
+                const sousTour = tours.some((tr) => tr.camp !== s.camp && Math.hypot(tr.x - s.x, tr.z - s.z) < PORTEE_TOUR - 0.2);
+                if (cible && s.sorti && ecart < 1) {
+                    s.attente -= dt;
+                    if (s.attente <= 0) {
+                        s.attente = 0.8 + Math.random() * 0.7;
+                        s.elan = 1;
+                        cible.pv -= 1;
+                        gerbe(cible.x, 0.3, cible.z, "#f3d38c", { n: 4, vitesse: 0.8, montee: 1, duree: 0.3, taille: 0.09 });
+                        if (cible.pv <= 0) tuerSbire(cible);
+                    }
+                } else if (!amiDevant && !(cible && ecart < 0.55) && !sousTour) {
+                    s.d = Math.min(s.d + VITESSE_SBIRES * dt, ligne.longueur - DEPART);
+                }
+                s.sorti = s.d >= DEPART;
+                s.m.visible = s.sorti;
+                if (!s.sorti) return;
+                s.elan = Math.max(0, s.elan - dt * 5);
+                const p = pointSur(ligne.traces[s.camp], s.d + s.elan * 0.12); // petit bond en avant quand il frappe
+                s.x = p.x;
+                s.z = p.z;
+                s.m.position.set(p.x, 0.05 + Math.abs(Math.sin(t * 9 + s.rang * 2)) * 0.04, p.z);
+                s.m.rotation.y = p.angle;
+                s.m.scale.setScalar(Math.min(1, (s.d - DEPART) / 0.3 + 0.05));
+            });
+        }));
+
+        // Les tourelles tirent sur les sbires adverses qui passent à leur portée
+        animations.push((dt) => tours.forEach((tr) => {
+            tr.recharge -= dt;
+            tr.eclat = Math.max(0, tr.eclat - dt * 3);
+            tr.orbe.material.emissiveIntensity = tr.force * (1 + tr.eclat * 1.5); // l'orbe flamboie quand elle tire
+            if (tr.recharge > 0) return;
+            let cible = null, meilleure = PORTEE_TOUR;
+            sbires.forEach((s) => {
+                if (!s.vivant || !s.sorti || s.camp === tr.camp) return;
+                const d = Math.hypot(s.x - tr.x, s.z - tr.z);
+                if (d < meilleure) { meilleure = d; cible = s; }
+            });
+            if (!cible) return;
+            tr.recharge = 1.1;
+            tr.eclat = 1;
+            tirer(tr, cible);
         }));
     }
 
@@ -941,7 +1356,7 @@ function creerScene() {
     corps.add(cape);
     perso.add(corps);
     // Cercle doré sous les pieds : on repère toujours son personnage
-    const cercle = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.37, 32), new THREE.MeshBasicMaterial({ color: OR, transparent: true, opacity: 0.9, depthWrite: false }));
+    const cercle = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.37, 32), new THREE.MeshBasicMaterial({ color: OR.clone().multiplyScalar(1.6), transparent: true, opacity: 0.9, depthWrite: false }));
     cercle.rotation.x = -Math.PI / 2;
     cercle.position.y = 0.03;
     perso.add(cercle);
@@ -991,7 +1406,20 @@ function creerScene() {
     }
 
     let foulee = 0;
+    let ruee = null; // la ruée (sort E) : un bond rapide en ligne droite
     animations.push((dt) => {
+        if (ruee) {
+            ruee.vie += dt;
+            const t = Math.min(1, ruee.vie / 0.2);
+            perso.position.lerpVectors(ruee.de, ruee.vers, 1 - (1 - t) ** 2);
+            gerbe(perso.position.x, 0.45, perso.position.z, "#4fd1c5", { n: 3, vitesse: 0.4, montee: 0.6, gravite: 1, duree: 0.45, taille: 0.18 });
+            toucherSbires(perso.position, 0.5);
+            if (t >= 1) {
+                ruee = null;
+                onde(perso.position.x, perso.position.z, "#4fd1c5", 1.1, 0.4);
+            }
+            return;
+        }
         const cible = chemin[0];
         if (cible) {
             const d = v3.copy(cible).sub(perso.position);
@@ -1020,7 +1448,7 @@ function creerScene() {
     }
 
     // Le cercle turquoise qui confirme un déplacement, là où l'on a cliqué
-    const marqueClic = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.28, 24), new THREE.MeshBasicMaterial({ color: TURQUOISE, transparent: true, opacity: 0, depthWrite: false }));
+    const marqueClic = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.28, 24), new THREE.MeshBasicMaterial({ color: TURQUOISE.clone().multiplyScalar(2), transparent: true, opacity: 0, depthWrite: false }));
     marqueClic.rotation.x = -Math.PI / 2;
     scene.add(marqueClic);
     let vieClic = 1;
@@ -1030,13 +1458,151 @@ function creerScene() {
         marqueClic.scale.setScalar(1.6 - vieClic * 1.1);
     });
 
-    /* ---------- Caméra : orbite autour de l'arène, avec amorti ---------- */
-    const EL_DEPART = 0.78;
+    /* ---------- Mini-carte : toute l'arène vue de dessus ---------- */
+    // Dessinée en 2D dans un canvas : le décor une seule fois, le reste (sbires, personnage…) à chaque image.
+    const mini = ui.minimap.getContext("2d");
+    const fondMini = document.createElement("canvas");
+    const plan0 = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); // le sol (visée des sorts, champ de la caméra)
+    const rayonVue = new THREE.Raycaster();
+    const coinEcran = new THREE.Vector2();
+    const pointSol = new THREE.Vector3();
+    const COINS_ECRAN = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    const CONTOUR = [[-DEMI + PAN, -DEMI], [DEMI - PAN, -DEMI], [DEMI, -DEMI + PAN], [DEMI, DEMI - PAN], [DEMI - PAN, DEMI], [-DEMI + PAN, DEMI], [-DEMI, DEMI - PAN], [-DEMI, -DEMI + PAN]];
+    let echelleMini = 1, px = 1;
+    const versMini = (x, z) => [(x + DEMI) * echelleMini, (z + DEMI) * echelleMini];
+
+    function tracer(c, points, ferme) {
+        c.beginPath();
+        points.forEach(([x, z], i) => c[i ? "lineTo" : "moveTo"](...versMini(x, z)));
+        if (ferme) c.closePath();
+    }
+    function losange(c, u, v, r) {
+        c.beginPath();
+        c.moveTo(u, v - r);
+        c.lineTo(u + r, v);
+        c.lineTo(u, v + r);
+        c.lineTo(u - r, v);
+        c.closePath();
+    }
+
+    // Le décor de la mini-carte : plateau, rivière, voies et bases
+    function preparerMini() {
+        px = Math.min(window.devicePixelRatio, 2);
+        const taille = Math.round(ui.minimap.clientWidth * px);
+        if (!taille) return;
+        ui.minimap.width = ui.minimap.height = fondMini.width = fondMini.height = taille;
+        echelleMini = taille / (2 * DEMI);
+        const c = fondMini.getContext("2d");
+        tracer(c, CONTOUR, true);
+        c.fillStyle = "#1c342c";
+        c.fill();
+        c.save();
+        c.clip();
+        c.lineCap = c.lineJoin = "round";
+        c.strokeStyle = "#245d79";
+        c.lineWidth = LARGEUR_RIVIERE * echelleMini;
+        tracer(c, [[-DEMI, -DEMI], [DEMI, DEMI]]);
+        c.stroke();
+        c.strokeStyle = "#7a6f58";
+        c.lineWidth = LARGEUR_VOIE * echelleMini * 0.7;
+        Object.values(VOIES).forEach((voie) => {
+            tracer(c, voie);
+            c.stroke();
+        });
+        [[PLAN.parcours, "rgba(42, 167, 224, 0.55)"], [PLAN.contact, "rgba(217, 58, 74, 0.55)"]].forEach(([b, couleur]) => {
+            c.beginPath();
+            c.arc(...versMini(b.x, b.z), 1.25 * echelleMini, 0, Math.PI * 2);
+            c.fillStyle = couleur;
+            c.fill();
+        });
+        c.restore();
+        tracer(c, CONTOUR, true);
+        c.strokeStyle = "#d6ad60";
+        c.lineWidth = 1.5 * px;
+        c.stroke();
+    }
+
+    function dessinerMini() {
+        const taille = ui.minimap.width;
+        if (taille < 2 || ui.minimap.offsetParent === null) return;
+        mini.clearRect(0, 0, taille, taille);
+        mini.drawImage(fondMini, 0, 0);
+        // Ce que montre la caméra : les quatre coins de l'écran projetés sur le sol
+        const coins = [];
+        for (const [x, y] of COINS_ECRAN) {
+            rayonVue.setFromCamera(coinEcran.set(x, y), camera);
+            if (!rayonVue.ray.intersectPlane(plan0, pointSol)) break;
+            coins.push([pointSol.x, pointSol.z]);
+        }
+        if (coins.length === 4) {
+            tracer(mini, coins, true);
+            mini.strokeStyle = "rgba(236, 227, 207, 0.75)";
+            mini.lineWidth = px;
+            mini.stroke();
+        }
+        sbires.forEach((s) => {
+            if (!s.vivant || !s.sorti) return;
+            const [u, v] = versMini(s.x, s.z);
+            mini.fillStyle = COULEURS_SBIRES[s.camp];
+            mini.fillRect(u - 1.5 * px, v - 1.5 * px, 3 * px, 3 * px);
+        });
+        tours.forEach((tr) => {
+            if (tr.camp !== "rouge") return;
+            const [u, v] = versMini(tr.x, tr.z);
+            mini.fillStyle = "#d93a4a";
+            mini.fillRect(u - 3 * px, v - 3 * px, 6 * px, 6 * px);
+        });
+        // Les lieux : turquoise à découvrir, or une fois trouvés
+        lieux3d.forEach((l) => {
+            const [u, v] = versMini(l.groupe.position.x, l.groupe.position.z);
+            losange(mini, u, v, (selection === l.id ? 6.5 : 4.5) * px);
+            mini.fillStyle = trouves.includes(l.id) ? "#d6ad60" : "#4fd1c5";
+            mini.fill();
+            mini.strokeStyle = "#0b1119";
+            mini.lineWidth = px;
+            mini.stroke();
+        });
+        if (vieClic < 1) {
+            const [u, v] = versMini(marqueClic.position.x, marqueClic.position.z);
+            mini.beginPath();
+            mini.arc(u, v, (3 + vieClic * 6) * px, 0, Math.PI * 2);
+            mini.strokeStyle = "rgba(79, 209, 197, " + (1 - vieClic) + ")";
+            mini.lineWidth = 1.5 * px;
+            mini.stroke();
+        }
+        const [u, v] = versMini(perso.position.x, perso.position.z);
+        mini.beginPath();
+        mini.arc(u, v, 4.5 * px, 0, Math.PI * 2);
+        mini.fillStyle = "#f3dfa6";
+        mini.fill();
+        mini.lineWidth = 2 * px;
+        mini.strokeStyle = "#0b1119";
+        mini.stroke();
+    }
+
+    // Un clic sur la mini-carte y envoie le personnage
+    ui.minimap.addEventListener("click", (e) => {
+        const b = ui.minimap.getBoundingClientRect();
+        allerAuPoint(new THREE.Vector3((e.clientX - b.left) / b.width * 2 * DEMI - DEMI, 0, (e.clientY - b.top) / b.height * 2 * DEMI - DEMI));
+    });
+    // Le bouton « Vue d'ensemble » : recule pour voir toute l'arène, ou revient près du personnage
+    const enVueDEnsemble = () => cam.rVoulu > (rProche() + cam.rBase) / 2;
+    ui.vue.addEventListener("click", () => {
+        cam.rVoulu = enVueDEnsemble() ? rProche() : cam.rBase;
+        masquerAide();
+    });
+
+    /* ---------- Caméra : de près, elle suit le personnage, comme dans un jeu d'arène ---------- */
+    // En dézoomant (molette, pincement ou bouton « Vue d'ensemble »), elle recule et montre toute l'arène.
+    const EL_DEPART = 0.92;
+    const CENTRE = new THREE.Vector3(0, -0.3, 0);
+    const ZOOM_MIN = 0.3, ZOOM_MAX = 1.15; // limites du zoom, en part du recul de la vue d'ensemble
     const cam = {
-        az: 0, el: EL_DEPART, r: 22, cible: new THREE.Vector3(0, -0.3, 0),
-        azVoulu: 0, elVoulu: EL_DEPART, rVoulu: 22, cibleVoulue: new THREE.Vector3(0, -0.3, 0),
-        rBase: 22
+        az: 0, el: EL_DEPART, r: 22, cible: CENTRE.clone(),
+        azVoulu: 0, elVoulu: EL_DEPART, rVoulu: 22, cibleVoulue: CENTRE.clone(),
+        rBase: 22, focus: null, secousse: 0
     };
+    const rProche = () => cam.rBase * 0.46;
     const decalage = { x: 0, y: 0, xVoulu: 0, yVoulu: 0 };
     let largeur = 1, hauteur = 1;
 
@@ -1051,7 +1617,7 @@ function creerScene() {
         const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
         const libre = largeur > 760 ? largeur - 320 : largeur;
         const ancien = cam.rBase;
-        cam.rBase = Math.max(9.1 / tan, 11 / (tan * libre / hauteur));
+        cam.rBase = Math.max(9.6 / tan, 11 / (tan * libre / hauteur));
         cam.rVoulu *= cam.rBase / ancien;
         cam.r *= cam.rBase / ancien;
         // Le brouillard commence derrière l'arène : il n'estompe que la grille et le lointain
@@ -1059,6 +1625,9 @@ function creerScene() {
         scene.fog.far = cam.rBase + 55;
         camera.updateProjectionMatrix();
         calculerDecalage();
+        composeur.setPixelRatio(renderer.getPixelRatio());
+        composeur.setSize(largeur, hauteur);
+        preparerMini();
     }
 
     // L'arène se centre dans l'espace vraiment libre : entre la liste (à gauche)
@@ -1084,6 +1653,11 @@ function creerScene() {
             cam.cible.z + Math.cos(cam.az) * c * cam.r
         );
         camera.lookAt(cam.cible);
+        // Secousse (sort R) : la caméra tremble un court instant
+        if (cam.secousse > 0) {
+            camera.position.x += (Math.random() - 0.5) * cam.secousse;
+            camera.position.y += (Math.random() - 0.5) * cam.secousse;
+        }
         if (Math.abs(decalage.x) > 0.5 || Math.abs(decalage.y) > 0.5) {
             camera.setViewOffset(largeur, hauteur, decalage.x, decalage.y, largeur, hauteur);
         } else {
@@ -1092,12 +1666,14 @@ function creerScene() {
     }
 
     redimensionner();
-    cam.r = cam.rVoulu = cam.rBase;
-    // Entrée en scène : la caméra plonge vers l'arène (un seul mouvement, sauf si l'animation est réduite)
-    if (!reduireMouvements) {
+    cam.r = cam.rVoulu = rProche();
+    // Entrée en scène : la caméra arrive du ciel, montre toute l'arène, puis plonge vers le personnage
+    let intro = !reduireMouvements;
+    if (intro) {
         cam.az = 1.3;
         cam.el = 1.25;
         cam.r = cam.rBase * 2.2;
+        cam.rVoulu = cam.rBase;
     }
     window.addEventListener("resize", redimensionner);
 
@@ -1131,12 +1707,20 @@ function creerScene() {
         glisse = { x: e.clientX, y: e.clientY, az: cam.azVoulu, el: cam.elVoulu, bouge: 0 };
     });
 
+    // Où vise la souris sur le sol (direction des sorts)
+    const visee = new THREE.Vector3();
+    let viseeActive = false;
+
     canvas.addEventListener("pointermove", (e) => {
         if (pointeurs.has(e.pointerId)) pointeurs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (e.pointerType === "mouse") {
+            viser(e);
+            viseeActive = raycaster.ray.intersectPlane(plan0, visee) !== null;
+        }
         if (pincement && pointeurs.size === 2) {
             const [a, b] = [...pointeurs.values()];
             const d = Math.hypot(a.x - b.x, a.y - b.y);
-            cam.rVoulu = THREE.MathUtils.clamp(pincement.r * pincement.d / d, cam.rBase * 0.45, cam.rBase * 1.5);
+            cam.rVoulu = THREE.MathUtils.clamp(pincement.r * pincement.d / d, cam.rBase * ZOOM_MIN, cam.rBase * ZOOM_MAX);
             return;
         }
         if (glisse) {
@@ -1166,7 +1750,11 @@ function creerScene() {
     }
     canvas.addEventListener("pointerup", finPointeur);
     canvas.addEventListener("pointercancel", finPointeur);
-    canvas.addEventListener("pointerleave", () => { survolScene = null; canvas.classList.remove("is-pointe"); });
+    canvas.addEventListener("pointerleave", () => {
+        survolScene = null;
+        viseeActive = false;
+        canvas.classList.remove("is-pointe");
+    });
 
     function cliquer(e) {
         const id = lieuSous(e);
@@ -1174,25 +1762,27 @@ function creerScene() {
             ouvrirLieu(id, { focus: false });
             return;
         }
-        // Clic sur le sol : le personnage s'y rend, par les chemins si c'est loin
+        // Clic sur le sol : le personnage s'y rend
         const sur = raycaster.intersectObject(sol, false)[0];
-        if (sur && sur.point.y > -0.05) {
-            const p = sur.point.setY(perso.position.y);
-            const angle = Math.atan2(p.z, p.x), max = rayonForme(angle) - 0.6;
-            if (Math.hypot(p.x, p.z) > max) p.set(Math.cos(angle) * max, p.y, Math.sin(angle) * max);
-            chemin = perso.position.distanceTo(p) < 2.2 ? [] : itineraire(perso.position, noeudLePlusProche(p));
-            chemin.push(p);
-            regardVers = null;
-            marqueClic.position.set(p.x, 0.09, p.z);
-            vieClic = 0;
-            fermerLieu();
-            masquerAide();
-        }
+        if (sur && sur.point.y > -0.05) allerAuPoint(sur.point);
+    }
+
+    // Le personnage se rend à un point de l'arène : tout droit si c'est près, sinon par les chemins
+    function allerAuPoint(point) {
+        const p = borner(point.clone().setY(perso.position.y));
+        ruee = null;
+        chemin = perso.position.distanceTo(p) < 2.2 ? [] : itineraire(perso.position, noeudLePlusProche(p));
+        chemin.push(p);
+        regardVers = null;
+        marqueClic.position.set(p.x, 0.09, p.z);
+        vieClic = 0;
+        fermerLieu();
+        masquerAide();
     }
 
     canvas.addEventListener("wheel", (e) => {
         e.preventDefault();
-        cam.rVoulu = THREE.MathUtils.clamp(cam.rVoulu * (1 + e.deltaY * 0.001), cam.rBase * 0.45, cam.rBase * 1.5);
+        cam.rVoulu = THREE.MathUtils.clamp(cam.rVoulu * (1 + e.deltaY * 0.001), cam.rBase * ZOOM_MIN, cam.rBase * ZOOM_MAX);
         masquerAide();
     }, { passive: false });
 
@@ -1201,44 +1791,136 @@ function creerScene() {
         if (e.target.closest && e.target.closest("input, textarea, dialog")) return;
         if (e.key === "ArrowLeft") cam.azVoulu -= 0.3;
         else if (e.key === "ArrowRight") cam.azVoulu += 0.3;
-        else if (e.key === "+" || e.key === "=") cam.rVoulu = Math.max(cam.rBase * 0.45, cam.rVoulu * 0.9);
-        else if (e.key === "-") cam.rVoulu = Math.min(cam.rBase * 1.5, cam.rVoulu * 1.1);
+        else if (e.key === "+" || e.key === "=") cam.rVoulu = Math.max(cam.rBase * ZOOM_MIN, cam.rVoulu * 0.9);
+        else if (e.key === "-") cam.rVoulu = Math.min(cam.rBase * ZOOM_MAX, cam.rVoulu * 1.1);
         else return;
         masquerAide();
     });
 
-    /* ---------- Fête quand les 8 lieux sont trouvés : une gerbe de paillettes dorées ---------- */
-    let paillettes = null;
+    /* ---------- Fête et découvertes ---------- */
+    // Les 8 lieux trouvés : une gerbe de paillettes dorées
     function lancerPaillettes() {
-        const N = 90;
-        const geo = new THREE.BufferGeometry();
-        const positions = new Float32Array(N * 3);
-        const vitesses = [];
-        for (let i = 0; i < N; i++) {
-            const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 3;
-            vitesses.push(new THREE.Vector3(Math.cos(a) * v * 0.5, 5 + Math.random() * 4, Math.sin(a) * v * 0.5));
-            positions.set([perso.position.x, 1.2, perso.position.z], i * 3);
+        gerbe(perso.position.x, 1.2, perso.position.z, "#d6ad60", { n: 90, vitesse: 2.6, montee: 6, gravite: 9.8, duree: 2.2, taille: 0.17 });
+    }
+    // Un nouveau lieu découvert : une colonne de lumière dorée jaillit du bâtiment
+    function decouverte(l) {
+        const { x, z } = l.groupe.position;
+        colonneLumiere(x, z, "#e8c47c", 0.9, 5, 1.5);
+        onde(x, z, "#e8c47c", 2.6, 0.9);
+        gerbe(x, 1.4, z, "#e8c47c", { n: 40, vitesse: 2, montee: 4.5, gravite: 6, duree: 1.3, taille: 0.15 });
+    }
+
+    /* ---------- Les sorts (touches A Z E R ou boutons du bas) ---------- */
+    // Direction visée : vers la souris si elle est sur l'arène, sinon droit devant le personnage
+    function directionVisee() {
+        const d = new THREE.Vector3(Math.sin(perso.rotation.y), 0, Math.cos(perso.rotation.y));
+        if (viseeActive) {
+            const vers = new THREE.Vector3(visee.x - perso.position.x, 0, visee.z - perso.position.z);
+            if (vers.lengthSq() > 0.04) d.copy(vers.normalize());
         }
-        geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-        const points = new THREE.Points(geo, new THREE.PointsMaterial({ color: OR, size: 0.16, transparent: true }));
-        scene.add(points);
-        paillettes = { points, vitesses, vie: 0 };
+        perso.rotation.y = Math.atan2(d.x, d.z);
+        regardVers = null;
+        return d;
+    }
+
+    // A : un éclair turquoise qui file droit devant et renverse le premier sbire rouge touché
+    function eclair() {
+        const dir = directionVisee();
+        const boule = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 1), new THREE.MeshBasicMaterial({ color: eclatant("#8ff7ee", 4) }));
+        boule.position.copy(perso.position).addScaledVector(dir, 0.4).setY(0.62);
+        scene.add(boule);
+        // La traînée : les dernières positions de la boule
+        const N = 12;
+        const trace = new Float32Array(N * 3);
+        for (let i = 0; i < N; i++) trace.set([boule.position.x, boule.position.y, boule.position.z], i * 3);
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(trace, 3));
+        const trainee = new THREE.Points(geo, particules("#4fd1c5", 0.26));
+        trainee.frustumCulled = false;
+        scene.add(trainee);
+        let parcouru = 0;
+        effets.push((dt) => {
+            const pas = 13 * dt;
+            boule.position.addScaledVector(dir, pas);
+            parcouru += pas;
+            trace.copyWithin(3, 0, (N - 1) * 3); // décale la traînée d'un cran
+            trace.set([boule.position.x, boule.position.y, boule.position.z], 0);
+            geo.attributes.position.needsUpdate = true;
+            const touche = sbires.some((s) => s.vivant && s.sorti && s.camp === "rouge" && Math.hypot(s.x - boule.position.x, s.z - boule.position.z) < 0.4);
+            if (!touche && parcouru < 7.5) return true;
+            toucherSbires(boule.position, 0.6);
+            gerbe(boule.position.x, boule.position.y, boule.position.z, "#4fd1c5", { n: 20, vitesse: 2.6, montee: 1.6, duree: 0.5 });
+            retirer(boule, trainee);
+            return false;
+        });
+    }
+
+    // Z : un bouclier doré autour du personnage ; les sbires rouges qui le touchent tombent
+    function proteger() {
+        const DUREE = 3.5;
+        const filet = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 1), additif("#e8c47c", 2.2, { wireframe: true }));
+        const voile = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6, 2), additif("#d6ad60", 1, { opacity: 0.12 }));
+        scene.add(filet, voile);
+        onde(perso.position.x, perso.position.z, "#e8c47c", 1.4, 0.5);
+        let vie = 0;
+        effets.push((dt) => {
+            vie += dt;
+            const visible = Math.max(0, Math.min(1, vie / 0.25, (DUREE - vie) / 0.4));
+            const taille = (0.5 + 0.5 * Math.min(1, vie / 0.25)) * (1 + Math.sin(vie * 6) * 0.03);
+            [filet, voile].forEach((m) => {
+                m.position.copy(perso.position).setY(0.6);
+                m.scale.setScalar(taille);
+            });
+            filet.rotation.y += dt * 1.5;
+            filet.rotation.x += dt * 0.6;
+            filet.material.opacity = 0.8 * visible;
+            voile.material.opacity = 0.12 * visible;
+            toucherSbires(perso.position, 0.75);
+            if (vie < DUREE) return true;
+            retirer(filet, voile);
+            return false;
+        });
+    }
+
+    // E : une ruée, un bond rapide dans la direction visée
+    function foncer() {
+        const dir = directionVisee();
+        const de = perso.position.clone();
+        const vers = borner(de.clone().addScaledVector(dir, 3.2));
+        chemin = [];
+        ruee = { de, vers, vie: 0 };
+        onde(de.x, de.z, "#4fd1c5", 1.1, 0.4);
+    }
+
+    // R : une pluie d'étoiles, le grand sort, qui renverse tous les sbires rouges autour
+    function pluieDEtoiles() {
+        const { x, z } = perso.position;
+        colonneLumiere(x, z, "#f3d38c", 0.55, 6, 0.9);
+        onde(x, z, "#e8c47c", 3.6, 0.9);
+        onde(x, z, "#4fd1c5", 2.4, 0.7);
+        gerbe(x, 0.6, z, "#e8c47c", { n: 70, vitesse: 3.2, montee: 6, gravite: 7, duree: 1.6, taille: 0.13 });
+        if (!reduireMouvements) cam.secousse = 0.35;
+        toucherSbires(perso.position, 3.6);
+    }
+
+    const SORTS = [
+        { recharge: 1.2, lancer: eclair },
+        { recharge: 6, lancer: proteger },
+        { recharge: 4, lancer: foncer },
+        { recharge: 12, lancer: pluieDEtoiles }
+    ];
+    const recharges = [0, 0, 0, 0]; // secondes avant de pouvoir relancer chaque sort
+    function lancerSort(i) {
+        if (recharges[i] > 0) return;
+        recharges[i] = SORTS[i].recharge;
+        fermerLieu();
+        SORTS[i].lancer();
+        sortLance(i);
+        masquerAide();
     }
     animations.push((dt) => {
-        if (!paillettes) return;
-        paillettes.vie += dt;
-        const p = paillettes.points.geometry.attributes.position;
-        paillettes.vitesses.forEach((v, i) => {
-            v.y -= 9.8 * dt;
-            p.setXYZ(i, p.getX(i) + v.x * dt, p.getY(i) + v.y * dt, p.getZ(i) + v.z * dt);
-        });
-        p.needsUpdate = true;
-        paillettes.points.material.opacity = Math.max(0, 1 - paillettes.vie / 2.2);
-        if (paillettes.vie > 2.2) {
-            scene.remove(paillettes.points);
-            paillettes.points.geometry.dispose();
-            paillettes = null;
-        }
+        for (let i = 0; i < recharges.length; i++) recharges[i] = Math.max(0, recharges[i] - dt);
+        afficherRecharges(recharges.map((r, i) => r / SORTS[i].recharge));
     });
 
     /* ---------- Boucle d'animation ---------- */
@@ -1252,12 +1934,23 @@ function creerScene() {
         const dt = Math.min(horloge.getDelta(), 0.05);
         temps += dt;
 
+        // Fin de l'entrée en scène : après la vue d'ensemble, la caméra plonge vers le personnage
+        if (intro && temps > 1.9) {
+            intro = false;
+            if (!cam.focus) cam.rVoulu = rProche();
+        }
+
         // Amorti : la caméra rejoint doucement sa position voulue
         const k = 1 - Math.exp(-dt * 3.2);
         cam.az += (cam.azVoulu - cam.az) * k;
         cam.el += (cam.elVoulu - cam.el) * k;
         cam.r += (cam.rVoulu - cam.r) * k;
-        cam.cible.lerp(cam.cibleVoulue, k);
+        // De près, elle vise le personnage (ou le lieu ouvert) ; de loin, le centre de l'arène
+        const suivi = cam.focus || perso.position;
+        const ensemble = THREE.MathUtils.smoothstep(cam.r, rProche() * 1.2, cam.rBase * 0.95);
+        cam.cibleVoulue.set(suivi.x, 0.3, suivi.z).lerp(CENTRE, ensemble);
+        cam.cible.lerp(cam.cibleVoulue, 1 - Math.exp(-dt * 4.5));
+        cam.secousse = Math.max(0, cam.secousse - dt * 1.5);
         decalage.x += (decalage.xVoulu - decalage.x) * k;
         decalage.y += (decalage.yVoulu - decalage.y) * k;
         positionnerCamera();
@@ -1267,8 +1960,8 @@ function creerScene() {
         lieux3d.forEach((l, i) => {
             const estSurvole = actif === l.id, estOuvert = selection === l.id, estTrouve = trouves.includes(l.id);
             const couleur = estTrouve ? OR : TURQUOISE;
-            l.anneau.material.color.copy(couleur);
-            l.losange.material.color.copy(couleur);
+            l.anneau.material.color.copy(couleur).multiplyScalar(1.3);
+            l.losange.material.color.copy(couleur).multiplyScalar(estSurvole ? 3 : 1.9);
             l.anneau.material.opacity += ((estSurvole || estOuvert ? 1 : estTrouve ? 0.35 : 0.55) - l.anneau.material.opacity) * 0.2;
             l.levee += ((estSurvole ? 0.12 : 0) - l.levee) * 0.25;
             l.modele.position.y = l.levee;
@@ -1278,6 +1971,7 @@ function creerScene() {
         });
 
         animations.forEach((f) => f(dt, temps));
+        for (let i = effets.length - 1; i >= 0; i--) if (!effets[i](dt)) effets.splice(i, 1);
 
         // Étiquette HTML au-dessus du lieu survolé
         if (actif && actif !== selection) {
@@ -1290,7 +1984,11 @@ function creerScene() {
             ui.etiquette.classList.remove("is-visible");
         }
 
-        renderer.render(scene, camera);
+        dessinerMini();
+        const vue = String(enVueDEnsemble());
+        if (ui.vue.getAttribute("aria-pressed") !== vue) ui.vue.setAttribute("aria-pressed", vue);
+
+        composeur.render(dt);
         if (premiereImage) {
             premiereImage = false;
             ui.chargement.classList.add("is-fini");
@@ -1300,20 +1998,22 @@ function creerScene() {
 
     // Interface utilisée par la partie HTML (section 2)
     return {
-        // La caméra glisse vers le lieu et s'en approche, comme dans un jeu d'arène
-        allerAuLieu(id) {
+        // La caméra glisse vers le lieu ; le personnage s'y rend par les chemins
+        allerAuLieu(id, nouveau) {
             const l = lieux3d.find((x) => x.id === id);
             marcherVersLieu(l);
-            cam.rVoulu = cam.rBase * 0.6;
-            cam.cibleVoulue.set(l.groupe.position.x, 0.5, l.groupe.position.z);
+            cam.focus = l.groupe.position;
+            cam.rVoulu = Math.min(cam.rVoulu, rProche() * 1.15);
             calculerDecalage();
+            if (nouveau) decouverte(l);
         },
+        // Fiche fermée : la caméra retourne au personnage
         recentrer() {
-            cam.rVoulu = cam.rBase;
-            cam.cibleVoulue.set(0, -0.3, 0);
+            cam.focus = null;
             calculerDecalage();
         },
-        lancerPaillettes
+        lancerPaillettes,
+        lancerSort
     };
 }
 
